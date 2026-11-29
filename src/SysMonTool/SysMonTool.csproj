@@ -31,6 +31,8 @@
   <ItemGroup>
     <Content Include="Web\**" CopyToOutputDirectory="PreserveNewest" />
     <None Include="rules.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- version.json в output — чтобы номер сборки был виден в archive и в интерфейсе -->
+    <None Include="..\..\version.json" CopyToOutputDirectory="PreserveNewest" Link="version.json" />
   </ItemGroup>
 
 </Project>
