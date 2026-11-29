@@ -239,7 +239,7 @@ public partial class MainWindow : Window
         _ => (new SolidColorBrush(Color.FromRgb(92, 200, 255)), "Информация")
     };
 
-    private static string StatusText(IssueStatus st) => st switch
+    private static string StatusLabel(IssueStatus st) => st switch
     {
         IssueStatus.Open => "Открыта",
         IssueStatus.Acknowledged => "Принята",
@@ -297,7 +297,7 @@ public partial class MainWindow : Window
             Margin = new Thickness(8, 0, 0, 0),
             Child = new TextBlock
             {
-                Text = StatusText(issue.Status), Foreground = BrushDim, FontSize = 11
+                Text = StatusLabel(issue.Status), Foreground = BrushDim, FontSize = 11
             }
         });
         if (issue.Occurrences > 1)
