@@ -146,7 +146,7 @@ public class DiskCollector
                     var parts = new List<string>();
                     foreach (var prop in obj.Properties)
                     {
-                        if (prop.Value == null || prop.IsNull)
+                        if (prop.Value == null)
                             continue;
                         // Raw-значения — самые информативные для диагностики
                         if (prop.Name.StartsWith("Raw", StringComparison.OrdinalIgnoreCase) ||
