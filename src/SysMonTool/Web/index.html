@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Системный монитор — панель администратора</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>🛠 Системный монитор</h1>
+    <div class="sub">Панель администратора · локальный мониторинг клиентского ПК</div>
+  </div>
+  <div class="header-right">
+    <a class="report-link" href="/api/report" target="_blank">📄 Отчёт</a>
+    <span id="criticalCount" class="critical-badge" style="display:none;">0 критичных</span>
+    <span id="updated" class="updated">—</span>
+    <span id="version" class="version">—</span>
+  </div>
+</header>
+
+<section class="stats" id="stats">
+  <div class="stats-charts">
+    <div class="stat-card chart-card">
+      <div class="label">Загрузка CPU (последние 60 проб)</div>
+      <canvas id="cpuChart" width="640" height="110"></canvas>
+    </div>
+    <div class="stat-card chart-card">
+      <div class="label">Память (последние 60 проб)</div>
+      <canvas id="memChart" width="640" height="110"></canvas>
+    </div>
+  </div>
+</section>
+
+<main>
+  <nav class="tabs">
+    <button class="tab active" data-tab="issues">📋 Проблемы</button>
+    <button class="tab" data-tab="services">⚙ Службы</button>
+    <button class="tab" data-tab="network">🌐 Сеть</button>
+    <button class="tab" data-tab="startup">🚀 Загрузка</button>
+    <button class="tab" data-tab="processes">🧩 Процессы</button>
+    <button class="tab" data-tab="history">📜 История</button>
+    <button class="tab" data-tab="settings">⚙ Настройки</button>
+  </nav>
+
+  <section class="panel" id="panelIssues">
+    <div class="panel-head">
+      <h2>Найденные проблемы</h2>
+      <div class="filters">
+        <select id="filterSeverity">
+          <option value="">Любая серьёзность</option>
+          <option value="Critical">Критические</option>
+          <option value="Error">Ошибки</option>
+          <option value="Warning">Предупреждения</option>
+          <option value="Info">Информация</option>
+        </select>
+        <select id="filterCategory">
+          <option value="">Любая категория</option>
+          <option value="Event">События</option>
+          <option value="Service">Службы</option>
+          <option value="Disk">Диски</option>
+          <option value="Performance">Производительность</option>
+          <option value="System">Система</option>
+        </select>
+        <input id="filterText" type="text" placeholder="Поиск…">
+      </div>
+    </div>
+    <div id="issues" class="issues"></div>
+    <div id="empty" class="empty" style="display:none;">Система в норме — проблем не найдено</div>
+  </section>
+
+  <section class="panel" id="panelServices" style="display:none;">
+    <div class="panel-head">
+      <h2>Службы Windows</h2>
+      <div class="filters">
+        <select id="serviceStatusFilter">
+          <option value="">Любой статус</option>
+          <option value="Stopped">Остановлены</option>
+          <option value="Running">Работают</option>
+        </select>
+        <input id="serviceSearch" type="text" placeholder="Поиск службы…">
+      </div>
+    </div>
+    <div class="services-info">Для остановивших автоматических служб можно запустить автоисправление одной кнопкой.</div>
+    <div id="services" class="services"></div>
+    <div id="servicesEmpty" class="empty" style="display:none;">Службы недоступны (требуются права администратора для перечисления)</div>
+  </section>
+
+  <section class="panel" id="panelNetwork" style="display:none;">
+    <div class="panel-head"><h2>Сетевые проверки</h2></div>
+    <div id="network" class="network"></div>
+  </section>
+
+  <section class="panel" id="panelStartup" style="display:none;">
+    <div class="panel-head">
+      <h2>Программы автозагрузки</h2>
+      <div class="services-info" style="border:none;padding:0;">Повреждённые записи (путь к файлу не существует) помечаются в разделе «Проблемы».</div>
+    </div>
+    <div id="startup" class="services"></div>
+    <div id="startupEmpty" class="empty" style="display:none;">Список автозагрузок недоступен</div>
+  </section>
+
+  <section class="panel" id="panelProcesses" style="display:none;">
+    <div class="panel-head">
+      <h2>Топ-процессы по памяти</h2>
+      <div class="services-info" style="border:none;padding:0;">Процессы с памятью выше порога отмечаются в разделе «Проблемы».</div>
+    </div>
+    <div id="processes" class="services"></div>
+    <div id="processesEmpty" class="empty" style="display:none;">Процессы недоступны</div>
+  </section>
+
+  <section class="panel" id="panelHistory" style="display:none;">
+    <div class="panel-head">
+      <h2>История системы</h2>
+      <div class="filters">
+        <select id="historyKind">
+          <option value="">Все события</option>
+          <option value="issue">Проблемы</option>
+          <option value="action">Действия</option>
+          <option value="stats">Показатели</option>
+        </select>
+      </div>
+    </div>
+    <div id="history" class="history"></div>
+    <div id="historyEmpty" class="empty" style="display:none;">История пуста</div>
+  </section>
+
+  <section class="panel" id="panelSettings" style="display:none;">
+    <div class="panel-head"><h2>Настройки монитора</h2></div>
+    <div class="settings-wrap">
+      <div class="settings-col">
+        <h3>Мониторинг и пороги</h3>
+        <label>Интервал опроса (сек): <input id="setPoll" type="number" min="2" max="300"></label>
+        <label>Порог свободного места на диске (ГБ): <input id="setDiskGb" type="number" step="0.5" min="0"></label>
+        <label>Порог свободного места (%): <input id="setDiskPct" type="number" step="0.5" min="0" max="100"></label>
+        <label>Порог CPU (%): <input id="setCpu" type="number" step="0.5" min="0" max="100"></label>
+        <label>Порог памяти (%): <input id="setMem" type="number" step="0.5" min="0" max="100"></label>
+        <label>Порог памяти процесса (ГБ): <input id="setProcMem" type="number" step="0.1" min="0"></label>
+        <label>Порог шторма (совпадений за опрос): <input id="setStorm" type="number" min="2"></label>
+
+        <h3>Мониторинг</h3>
+        <label><input id="setMonEvents" type="checkbox"> События журналов Windows</label>
+        <label><input id="setMonServices" type="checkbox"> Службы</label>
+        <label><input id="setMonDisks" type="checkbox"> Диски и SMART</label>
+        <label><input id="setMonPerf" type="checkbox"> Производительность</label>
+        <label><input id="setMonNetwork" type="checkbox"> Сеть</label>
+        <label><input id="setMonStartup" type="checkbox"> Автозагрузки</label>
+        <label><input id="setMonProcesses" type="checkbox"> Процессы</label>
+      </div>
+      <div class="settings-col">
+        <h3>Оповещения</h3>
+        <label><input id="setToasts" type="checkbox"> Тосты в интерфейсе</label>
+        <label><input id="setWebhook" type="checkbox"> Вебхук (Telegram/Discord)</label>
+        <label>URL вебхука: <input id="setWebhookUrl" type="text" placeholder="https://..."></label>
+        <label>Chat ID (для Telegram): <input id="setWebhookChat" type="text" placeholder="123456789"></label>
+
+        <h3>Сеть</h3>
+        <label>Цели проверки (по одной на строку; host:port — TCP):
+          <textarea id="setNetworkTargets" rows="4"></textarea>
+        </label>
+
+        <h3>Центр агрегации</h3>
+        <label>URL центра для отправки снимков: <input id="setCentralUrl" type="text" placeholder="http://хост:порт/api/snapshot"></label>
+
+        <h3>Автозапуск</h3>
+        <label><input id="setAutostart" type="checkbox"> Запущать при входе в систему</label>
+        <button class="btn primary" id="btnAutostart">Применить автозапуск</button>
+        <div id="autostartResult" class="services-info" style="border:none;padding:0;margin-top:6px;"></div>
+
+        <h3>Игнор-лист шума</h3>
+        <div class="ignore-list" id="ignoreList"></div>
+        <div class="ignore-add">
+          <select id="ignoreKind">
+            <option value="event">Событие (ID + источник)</option>
+            <option value="source">Источник</option>
+            <option value="service">Служба</option>
+            <option value="keyword">Ключевое слово в сообщении</option>
+          </select>
+          <input id="ignoreVal1" type="text" placeholder="ID события / источник / служба">
+          <input id="ignoreVal2" type="text" placeholder="дополнительно (ID или ключевое слово)">
+          <button class="btn" id="btnIgnoreAdd">Добавить</button>
+        </div>
+      </div>
+    </div>
+    <div class="panel-foot">
+      <button class="btn primary" id="btnSaveSettings">💾 Сохранить настройки</button>
+      <span id="settingsSaved" class="services-info" style="border:none;padding:0;">не сохранено</span>
+    </div>
+  </section>
+
+  <aside class="panel detail" id="detail">
+    <div class="detail-placeholder">
+      <p>Выберите проблему слева, чтобы увидеть причину и пошаговый путь устранения.</p>
+    </div>
+  </aside>
+</main>
+
+<div id="toasts" class="toasts"></div>
+
+<div id="modal" class="modal" style="display:none;">
+  <div class="modal-box">
+    <h3>Подтверждение</h3>
+    <p id="modalText"></p>
+    <div class="modal-actions">
+      <button id="modalCancel" class="btn ghost">Отмена</button>
+      <button id="modalOk" class="btn danger">Выполнить</button>
+    </div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

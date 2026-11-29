@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>SysMonTool</RootNamespace>
+    <Product>SysMonTool</Product>
+    <AssemblyVersion Condition="'$(BuildNumber)' == ''">1.0.0.0</AssemblyVersion>
+    <AssemblyVersion Condition="'$(BuildNumber)' != ''">1.0.0.$(BuildNumber)</AssemblyVersion>
+    <AssemblyInformationalVersion Condition="'$(BuildNumber)' == ''">1.0.0</AssemblyInformationalVersion>
+    <AssemblyInformationalVersion Condition="'$(BuildNumber)' != ''">1.0.0-build.$(BuildNumber)</AssemblyInformationalVersion>
+    <!-- Файловая версия и версионная метаданная assembly — с номером сборки,
+         чтобы в архиве и в свойствах exe не осталось «1.0.0.0» -->
+    <Version Condition="'$(BuildNumber)' == ''">1.0.0.0</Version>
+    <Version Condition="'$(BuildNumber)' != ''">1.0.0.$(BuildNumber)</Version>
+    <FileVersion Condition="'$(BuildNumber)' == ''">1.0.0.0</FileVersion>
+    <FileVersion Condition="'$(BuildNumber)' != ''">1.0.0.$(BuildNumber)</FileVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Diagnostics.EventLog" Version="9.0.0" />
+    <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="9.0.0" />
+    <PackageReference Include="System.Management" Version="9.0.0" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="9.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Web\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="rules.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- version.json в output — чтобы номер сборки был виден в archive и в интерфейсе -->
+    <None Include="..\..\version.json" CopyToOutputDirectory="PreserveNewest" Link="version.json" />
+  </ItemGroup>
+
+</Project>
