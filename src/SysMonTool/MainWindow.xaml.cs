@@ -30,15 +30,7 @@ public partial class MainWindow : Window
             await _webView.EnsureCoreWebView2Async();
             if (_webView.CoreWebView2 == null)
                 throw new InvalidOperationException("CoreWebView2 не инициализирован");
-            _webView.CoreWebView2.NavigationFailed += (_, args) =>
-            {
-                // Страница не загрузилась — показываем сообщение, не пряча при этом WebView2
-                FallbackMessage.Text =
-                    "Не удалось загрузить интерфейс: " + args.Uri +
-                    "\nПроверьте, что приложение не заблокировано антивирусом, и откройте вручную: " + _server.Url;
-                FallbackMessage.Visibility = Visibility.Visible;
-            };
-            await _webView.CoreWebView2.NavigateAsync(_server.Url);
+            _webView.CoreWebView2.Navigate(_server.Url);
         }
         catch
         {
