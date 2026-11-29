@@ -87,6 +87,22 @@ jobs:
             SysMonTool-v${{ steps.version.outputs.version }}-win-x64.zip
             installer\out\SysMonTool-Setup.exe
 
+      - name: Загрузить инсталлятор в релиз
+        if: github.event_name == 'push'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $branch = ($env:GITHUB_REF_NAME -replace '[^A-Za-z0-9._-]', '-')
+          $tag = if ($env:GITHUB_REF_NAME -eq 'main') { "v${{ steps.version.outputs.version }}" } else { "v${{ steps.version.outputs.version }}-$branch" }
+          $exe = "installer\out\SysMonTool-Setup.exe"
+          if (Test-Path $exe) {
+            gh release upload $tag (Resolve-Path $exe).Path
+            Write-Host "Инсталлятор загружен в релиз: $tag"
+          } else {
+            Write-Host "::notice::Инсталлятор не найден по пути $exe — релиз остаётся с zip-анаромкой"
+          }
+
       - name: Зафиксировать номер сборки и создать релиз
         if: github.event_name == 'push'
         shell: pwsh
@@ -128,14 +144,8 @@ jobs:
           git tag -a $tag -m "Build $version"
           git push origin $tag
 
-          $assets = @($zip)
-          $setupExe = "installer\out\SysMonTool-Setup.exe"
-          if (Test-Path $setupExe) {
-            $assets += (Resolve-Path $setupExe).Path
-          }
-
           gh release create $tag `
             --title "Сборка v$version" `
             --notes "Автоматическая сборка SysMonTool. Номер сборки: $build" `
-            $assets
-          Write-Host "Релиз создан: $tag ($($assets -join ', '))"
+            $zip
+          Write-Host "Релиз создан: $tag ($zip)"
