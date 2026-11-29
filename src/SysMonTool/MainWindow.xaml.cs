@@ -44,12 +44,32 @@ public partial class MainWindow : Window
         try
         {
             Log("старт инициализации WebView2, URL=" + _server.Url);
+
+            // Самопроверка: локальный сервер должен отвечать, иначе навигация не загрузит страницу
+            try
+            {
+                using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+                var resp = await http.GetAsync(_server.Url);
+                Log("самопроверка сервера: HTTP " + (int)resp.StatusCode);
+            }
+            catch (Exception ex)
+            {
+                Log("самопроверка сервера FAILED: " + ex.Message);
+                ShowFallback("Локальный сервер интерфейса не отвечает.\n" + ex.Message +
+                             "\nЗакройте и перезапустите приложение. Если проблема сохраняется, " +
+                             "проверьте файл data/webview-diag.log.");
+                return;
+            }
+
             await _webView.EnsureCoreWebView2Async();
             if (_webView.CoreWebView2 == null)
                 throw new InvalidOperationException("CoreWebView2 не инициализирован");
+            Log("WebView2 инициализирован, версия окружения: " +
+                (_webView.CoreWebView2.Environment.BrowserVersionString ?? "?"));
 
             // Страховка: если навигация не завершается за 8 сек — показываем сообщение,
-            // чтобы не оставался белый экран
+            // чтобы не оставался белый экран. Воспользуемся UI-диспетчером, чтобы
+            // обращаться к элементам из правильного потока.
             var timer = new System.Timers.Timer(8000) { AutoReset = false };
 
             _webView.CoreWebView2.NavigationCompleted += (_, args) =>
@@ -68,13 +88,14 @@ public partial class MainWindow : Window
             };
 
             // Страховка: если навигация не завершается за 8 сек — показываем сообщение,
-            // чтобы не оставался белый экран
+            // чтобы не оставался белый экран (обращаемся к UI через Dispatcher)
             timer.Elapsed += (_, _) =>
             {
                 Log("таймер: навигация не завершилась за 8 сек");
-                ShowFallback("Интерфейс не загрузился за 8 секунд.\n" +
-                             "Проверьте, что приложение не заблокировано антивирусом, " +
-                             "и откройте вручную: " + _server.Url);
+                Dispatcher.Invoke(() =>
+                    ShowFallback("Интерфейс не загрузился за 8 секунд.\n" +
+                                 "Проверьте, что приложение не заблокировано антивирусом, " +
+                                 "и откройте вручную: " + _server.Url));
             };
             timer.Start();
             _webView.CoreWebView2.Navigate(_server.Url);
