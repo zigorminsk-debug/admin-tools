@@ -37,6 +37,8 @@ public class LocalServer
 
     public string Url => $"http://127.0.0.1:{_port}/";
 
+    public int Port => _port;
+
     public void Start()
     {
         _listener = new TcpListener(IPAddress.Loopback, 0);

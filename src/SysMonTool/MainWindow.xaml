@@ -9,8 +9,10 @@
                    TextWrapping="Wrap"
                    TextAlignment="Center"
                    VerticalAlignment="Center"
-                   Foreground="#8A93A8"
+                   Foreground="#e6e9f0"
+                   Background="#12151b"
                    FontSize="14"
+                   Padding="30"
                    Visibility="Collapsed" />
     </Grid>
 </Window>
