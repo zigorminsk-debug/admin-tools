@@ -61,7 +61,12 @@ jobs:
         shell: pwsh
         run: |
           $zip = "SysMonTool-v${{ steps.version.outputs.version }}-win-x64.zip"
-          Compress-Archive -Path 'publish/SysMonTool/*' -DestinationPath $zip -Force
+          # Аккуратный archive: внутри — единый каталог SysMonTool/ со всеми файлами,
+          # чтобы при распаковке не разбрасывалось ~100 файлов на рабочий стол
+          $stage = Join-Path $env:RUNNER_TEMP "SysMonTool-stage"
+          if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+          Copy-Item -Path 'publish/SysMonTool' -Destination $stage -Recurse
+          Compress-Archive -Path $stage -DestinationPath $zip -Force
           Write-Output "zip=$zip" >> $env:GITHUB_OUTPUT
 
       - name: Собрать инсталлятор Inno Setup (если доступен)
