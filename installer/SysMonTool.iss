@@ -21,11 +21,12 @@ Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
-Source: "publish\SysMonTool\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Пути относительно файла installer\SysMonTool.iss
+Source: "..\publish\SysMonTool\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\SysMonTool.exe"
-Name: "{commondesktop}\{#MyAppName}"; Filename: "{app}\SysMonTool.exe"; Tasks: desktopicon
+Name: "{group}\{#AppName}"; Filename: "{app}\SysMonTool.exe"
+Name: "{commondesktop}\{#AppName}"; Filename: "{app}\SysMonTool.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\SysMonTool.exe"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, "&", "&&")}}"; Flags: nowait postinstall skipifsilent
