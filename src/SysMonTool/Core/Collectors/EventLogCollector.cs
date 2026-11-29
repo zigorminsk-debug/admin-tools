@@ -33,7 +33,7 @@ public class EventLogCollector
                     break;
                 case "event":
                     if (!string.IsNullOrEmpty(rule.EventId) &&
-                        entry.EventID.ToString() == rule.EventId &&
+                        entry.InstanceId.ToString() == rule.EventId &&
                         !string.IsNullOrEmpty(rule.Source) &&
                         (entry.Source ?? "").Equals(rule.Source, StringComparison.OrdinalIgnoreCase))
                         return true;
@@ -95,7 +95,7 @@ public class EventLogCollector
                 foreach (var entry in matches)
                 {
                     var type = entry.EntryType.ToString();
-                    var rule = _rules.Match(type, entry.EventID, entry.Source ?? "", entry.Message ?? "")
+                    var rule = _rules.Match(type, entry.InstanceId, entry.Source ?? "", entry.Message ?? "")
                                  ?? _rules.DefaultRule(type);
 
                     issues.Add(new Issue
@@ -105,7 +105,7 @@ public class EventLogCollector
                         Severity = rule.Severity,
                         Category = rule.Category,
                         Source = $"{logName}/{entry.Source}",
-                        EventId = entry.EventID,
+                        EventId = entry.InstanceId,
                         Message = Truncate(entry.Message, MaxMessageLength),
                         Timestamp = entry.TimeGenerated,
                         Cause = rule.Cause,

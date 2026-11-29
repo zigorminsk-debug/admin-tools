@@ -28,25 +28,36 @@ public partial class MainWindow : Window
         try
         {
             await _webView.EnsureCoreWebView2Async();
-            _webView.CoreWebView2?.Navigate(_server.Url);
+            if (_webView.CoreWebView2 == null)
+                throw new InvalidOperationException("CoreWebView2 не инициализирован");
+            _webView.CoreWebView2.NavigationFailed += (_, args) =>
+            {
+                // Страница не загрузилась — показываем сообщение, не пряча при этом WebView2
+                FallbackMessage.Text =
+                    "Не удалось загрузить интерфейс: " + args.Uri +
+                    "\nПроверьте, что приложение не заблокировано антивирусом, и откройте вручную: " + _server.Url;
+                FallbackMessage.Visibility = Visibility.Visible;
+            };
+            await _webView.CoreWebView2.NavigateAsync(_server.Url);
         }
         catch
         {
-            // WebView2 Runtime не установлен — открываем интерфейс в системном браузере
+            // WebView2 Runtime не установлен — скрываем неинициализированный WebView2
+            // (он отображается как белый экран и перекрывает сообщение) и открываем интерфейс в браузере
+            _webView.Visibility = Visibility.Collapsed;
             try
             {
                 Process.Start(new ProcessStartInfo(_server.Url) { UseShellExecute = true });
                 FallbackMessage.Text =
                     "Встроенная панель недоступна (WebView2 Runtime). Интерфейс открыто в системном браузере: "
                     + _server.Url;
-                FallbackMessage.Visibility = Visibility.Visible;
             }
             catch
             {
                 FallbackMessage.Text =
                     "Не удалось запустить интерфейс. Установите WebView2 Runtime и откройте вручную: " + _server.Url;
-                FallbackMessage.Visibility = Visibility.Visible;
             }
+            FallbackMessage.Visibility = Visibility.Visible;
         }
     }
 }
