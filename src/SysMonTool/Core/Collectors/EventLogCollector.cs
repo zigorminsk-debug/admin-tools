@@ -34,13 +34,13 @@ public class EventLogCollector
                 {
                     foreach (EventLogEntry entry in log.Entries)
                     {
-                        if (entry.RecordId <= last)
+                        if (entry.Index <= last)
                             break; // остались только уже обработанные события
 
-                        maxRecordId = Math.Max(maxRecordId, entry.RecordId);
+                        maxRecordId = Math.Max(maxRecordId, entry.Index);
                         if (entry.EntryType != EventLogEntryType.Error &&
                             entry.EntryType != EventLogEntryType.Warning &&
-                            entry.EntryType != EventLogEntryType.Critical)
+                            entry.EntryType != EventLogEntryType.FailureAudit)
                             continue;
                         matches.Add(entry);
                     }
