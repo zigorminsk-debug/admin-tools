@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Windows;
+using Microsoft.Web.WebView2.Wpf;
 using SysMonTool.Core;
 using SysMonTool.Server;
 
@@ -9,12 +10,16 @@ public partial class MainWindow : Window
 {
     private readonly MonitorEngine _engine;
     private readonly LocalServer _server;
+    private readonly WebView2 _webView;
 
     public MainWindow(MonitorEngine engine, LocalServer server)
     {
         InitializeComponent();
         _engine = engine;
         _server = server;
+        _webView = new WebView2 { HorizontalAlignment = HorizontalAlignment.Stretch,
+                                  VerticalAlignment = VerticalAlignment.Stretch };
+        Root.Children.Add(_webView);
         Loaded += OnLoaded;
     }
 
@@ -22,8 +27,8 @@ public partial class MainWindow : Window
     {
         try
         {
-            await WebView.EnsureCoreWebView2Async();
-            WebView.CoreWebView2?.Navigate(_server.Url);
+            await _webView.EnsureCoreWebView2Async();
+            _webView.CoreWebView2?.Navigate(_server.Url);
         }
         catch
         {
@@ -31,15 +36,16 @@ public partial class MainWindow : Window
             try
             {
                 Process.Start(new ProcessStartInfo(_server.Url) { UseShellExecute = true });
+                FallbackMessage.Text =
+                    "Встроенная панель недоступна (WebView2 Runtime). Интерфейс открыто в системном браузере: "
+                    + _server.Url;
+                FallbackMessage.Visibility = Visibility.Visible;
             }
             catch
             {
-                MessageBox.Show(
-                    "Не удалось запустить встроенный интерфейс.\n" +
-                    "Установите WebView2 Runtime (https://developer.microsoft.com/ru-ru/microsoft-edge/webview2/) " +
-                    "или откройте вручную: " + _server.Url,
-                    "Ошибка запуска интерфейса",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                FallbackMessage.Text =
+                    "Не удалось запустить интерфейс. Установите WebView2 Runtime и откройте вручную: " + _server.Url;
+                FallbackMessage.Visibility = Visibility.Visible;
             }
         }
     }
