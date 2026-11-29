@@ -1,0 +1,120 @@
+name: Build & Release
+
+# Сборка запускается сразу после внесения изменений (push) и на PR.
+# version.json исключён из триггеров: коммит с накатом номера сборки
+# не должен запускать workflow повторно (защита от цикла).
+on:
+  push:
+    branches: ["**"]
+    paths-ignore:
+      - "version.json"
+  pull_request:
+    branches: ["**"]
+    paths-ignore:
+      - "version.json"
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Сборка #${{ github.run_number }}
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      releases: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Сборочная среда .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Вычислить номер сборки
+        id: version
+        shell: pwsh
+        run: |
+          $v = Get-Content version.json -Raw | ConvertFrom-Json
+          $v.build = [int]$v.build + 1
+          $version = "$($v.major).$($v.minor).$($v.patch).$($v.build)"
+          Write-Output "build=$($v.build)" >> $env:GITHUB_OUTPUT
+          Write-Output "version=$version" >> $env:GITHUB_OUTPUT
+          Write-Host "Build number: $($v.build) ($version)"
+
+      - name: Restore
+        run: dotnet restore SysMonTool.sln
+
+      - name: Build
+        run: dotnet build SysMonTool.sln -c Release --no-restore -p:BuildNumber=${{ steps.version.outputs.build }}
+
+      - name: Publish (win-x64, self-contained)
+        run: dotnet publish src/SysMonTool/SysMonTool.csproj -c Release -r win-x64 --self-contained true -p:BuildNumber=${{ steps.version.outputs.build }} -o publish/SysMonTool
+
+      - name: Сформировать zip-анаромку
+        id: package
+        shell: pwsh
+        run: |
+          $zip = "SysMonTool-v${{ steps.version.outputs.version }}-win-x64.zip"
+          Compress-Archive -Path 'publish/SysMonTool/*' -DestinationPath $zip -Force
+          Write-Output "zip=$zip" >> $env:GITHUB_OUTPUT
+
+      - name: Сохранить артефакт сборки
+        uses: actions/upload-artifact@v4
+        with:
+          name: SysMonTool-v${{ steps.version.outputs.version }}-win-x64
+          path: SysMonTool-v${{ steps.version.outputs.version }}-win-x64.zip
+          retention-days: 30
+
+      - name: Зафиксировать номер сборки и создать релиз
+        if: github.event_name == 'push'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $build = "${{ steps.version.outputs.build }}"
+          $version = "${{ steps.version.outputs.version }}"
+          $zip = "${{ steps.package.outputs.zip }}"
+
+          # Накат номера сборки в version.json и коммит на ветку
+          $v = Get-Content version.json -Raw | ConvertFrom-Json
+          $v.build = [int]$build
+          $v | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 version.json
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          if (git diff --cached --quiet) {
+            Write-Host "version.json без изменений — пропуск коммита"
+          } else {
+            git commit -m "chore: build v$version"
+            git push
+          }
+
+          # Тег: для main — vX.Y.Z.N, для веток — vX.Y.Z.N-<branch>
+          $branch = ($env:GITHUB_REF_NAME -replace '[^A-Za-z0-9._-]', '-')
+          if ($env:GITHUB_REF_NAME -eq 'main') {
+            $tag = "v$version"
+          } else {
+            $tag = "v$version-$branch"
+          }
+
+          if (git ls-remote --tags origin "refs/tags/$tag" | Select-String -Pattern $tag) {
+            Write-Host "Тег $tag уже существует — релиз не создаётся"
+            exit 0
+          }
+
+          git tag -a $tag -m "Build $version"
+          git push origin $tag
+
+          gh release create $tag `
+            --title "Сборка v$version" `
+            --notes "Автоматическая сборка SysMonTool. Номер сборки: $build" `
+            $zip
+          Write-Host "Релиз создан: $tag ($zip)"

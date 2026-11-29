@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>SysMonTool</RootNamespace>
+    <Product>SysMonTool</Product>
+    <AssemblyVersion Condition="'$(BuildNumber)' == ''">1.0.0.0</AssemblyVersion>
+    <AssemblyVersion Condition="'$(BuildNumber)' != ''">1.0.0.$(BuildNumber)</AssemblyVersion>
+    <AssemblyInformationalVersion Condition="'$(BuildNumber)' == ''">1.0.0</AssemblyInformationalVersion>
+    <AssemblyInformationalVersion Condition="'$(BuildNumber)' != ''">1.0.0-build.$(BuildNumber)</AssemblyInformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+    <PackageReference Include="System.Diagnostics.EventLog" Version="9.0.0" />
+    <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="9.0.0" />
+    <PackageReference Include="System.Management" Version="9.0.0" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="9.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Web\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="rules.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

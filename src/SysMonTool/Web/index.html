@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Системный монитор — панель администратора</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>🛠 Системный монитор</h1>
+    <div class="sub">Панель администратора · локальный мониторинг клиентского ПК</div>
+  </div>
+  <div class="header-right">
+    <span id="updated" class="updated">—</span>
+    <span id="version" class="version">—</span>
+  </div>
+</header>
+
+<section class="stats" id="stats"></section>
+
+<main>
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Найденные проблемы</h2>
+      <div class="filters">
+        <select id="filterSeverity">
+          <option value="">Любая серьёзность</option>
+          <option value="Critical">Критические</option>
+          <option value="Error">Ошибки</option>
+          <option value="Warning">Предупреждения</option>
+          <option value="Info">Информация</option>
+        </select>
+        <select id="filterCategory">
+          <option value="">Любая категория</option>
+          <option value="Event">События</option>
+          <option value="Service">Службы</option>
+          <option value="Disk">Диски</option>
+          <option value="Performance">Производительность</option>
+          <option value="System">Система</option>
+        </select>
+        <input id="filterText" type="text" placeholder="Поиск…">
+      </div>
+    </div>
+    <div id="issues" class="issues"></div>
+    <div id="empty" class="empty" style="display:none;">Система в норме — проблем не найдено</div>
+  </section>
+
+  <aside class="panel detail" id="detail">
+    <div class="detail-placeholder">
+      <p>Выберите проблему слева, чтобы увидеть причину и пошаговый путь устранения.</p>
+    </div>
+  </aside>
+</main>
+
+<div id="modal" class="modal" style="display:none;">
+  <div class="modal-box">
+    <h3>Подтверждение</h3>
+    <p id="modalText"></p>
+    <div class="modal-actions">
+      <button id="modalCancel" class="btn ghost">Отмена</button>
+      <button id="modalOk" class="btn danger">Выполнить</button>
+    </div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
