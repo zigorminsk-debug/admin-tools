@@ -43,12 +43,12 @@ public class MonitorEngine
         _settings = settings.Settings;
         _settingsStore = settings;
         _history = history;
-        _eventLog = new EventLogCollector(rules, settings);
-        _services = new ServiceCollector(rules, settings);
-        _disks = new DiskCollector(rules, settings);
-        _network = new NetworkCollector(settings);
+        _eventLog = new EventLogCollector(rules, settings.Settings);
+        _services = new ServiceCollector(rules, settings.Settings);
+        _disks = new DiskCollector(rules, settings.Settings);
+        _network = new NetworkCollector(settings.Settings);
         _startup = new StartupCollector(rules);
-        _processes = new ProcessCollector(settings);
+        _processes = new ProcessCollector(settings.Settings);
     }
 
     public AppSettings Settings => _settings;
