@@ -26,4 +26,4 @@ Name: "{group}\SysMonTool"; Filename: "{app}\SysMonTool.exe"
 Name: "{commondesktop}\SysMonTool"; Filename: "{app}\SysMonTool.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\SysMonTool.exe"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, "&", "&&")}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\SysMonTool.exe"; Description: "Запустить SysMonTool"; Flags: nowait postinstall skipifsilent
