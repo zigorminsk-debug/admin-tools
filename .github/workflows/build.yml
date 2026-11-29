@@ -149,8 +149,12 @@ jobs:
           $tag = if ($env:GITHUB_REF_NAME -eq 'main') { "v${{ steps.version.outputs.version }}" } else { "v${{ steps.version.outputs.version }}-$branch" }
           $exe = "installer\out\SysMonTool-Setup.exe"
           if (Test-Path $exe) {
-            gh release upload $tag (Resolve-Path $exe).Path
-            Write-Host "Инсталлятор загружен в релиз: $tag"
+            if (gh release view $tag --json tagName -q .tagName 2>$null) {
+              gh release upload $tag (Resolve-Path $exe).Path
+              Write-Host "Инсталлятор загружен в релиз: $tag"
+            } else {
+              Write-Host "::notice::Релиз $tag не создан (тег уже существовал) — инсталлятор не загружен"
+            }
           } else {
             Write-Host "::notice::Инсталлятор не найден по пути $exe — релиз остаётся с zip-анаромкой"
           }
