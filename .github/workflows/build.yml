@@ -151,7 +151,11 @@ jobs:
           if (Test-Path $exe) {
             if (gh release view $tag --json tagName -q .tagName 2>$null) {
               gh release upload $tag (Resolve-Path $exe).Path
-              Write-Host "Инсталлятор загружен в релиз: $tag"
+              if ($LASTEXITCODE -eq 0) {
+                Write-Host "Инсталлятор загружен в релиз: $tag"
+              } else {
+                Write-Host "::notice::Загрузка инсталлятора в релиз $tag не прошла — релиз остаётся с zip-анаромкой"
+              }
             } else {
               Write-Host "::notice::Релиз $tag не создан (тег уже существовал) — инсталлятор не загружен"
             }
