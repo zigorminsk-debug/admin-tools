@@ -48,10 +48,16 @@ public class ServiceManager
                 return (false, "Служба уже работает.");
 
             service.Start();
-            service.WaitForServiceRunning(TimeSpan.FromSeconds(20));
-            return service.Status == ServiceControllerStatus.Running
-                ? (true, $"Служба «{name}» запущена.")
-                : (false, $"Служба «{name}» не перешла в состояние Running.");
+
+            // Пакет ServiceController не имеет WaitForServiceRunning — опрашиваем статус
+            for (var i = 0; i < 40; i++)
+            {
+                Thread.Sleep(500);
+                using var check = new ServiceController(name);
+                if (check.Status == ServiceControllerStatus.Running)
+                    return (true, $"Служба «{name}» запущена.");
+            }
+            return (false, $"Служба «{name}» не перешла в состояние Running.");
         }
         catch (Exception ex)
         {
