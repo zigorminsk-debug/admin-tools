@@ -83,8 +83,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: SysMonTool-v${{ steps.version.outputs.version }}-win-x64
-          path: SysMonTool-v${{ steps.version.outputs.version }}-win-x64.zip
-          retention-days: 30
+          path: |
+            SysMonTool-v${{ steps.version.outputs.version }}-win-x64.zip
+            installer\out\SysMonTool-Setup.exe
 
       - name: Зафиксировать номер сборки и создать релиз
         if: github.event_name == 'push'
@@ -127,8 +128,14 @@ jobs:
           git tag -a $tag -m "Build $version"
           git push origin $tag
 
+          $assets = @($zip)
+          $setupExe = "installer\out\SysMonTool-Setup.exe"
+          if (Test-Path $setupExe) {
+            $assets += (Resolve-Path $setupExe).Path
+          }
+
           gh release create $tag `
             --title "Сборка v$version" `
             --notes "Автоматическая сборка SysMonTool. Номер сборки: $build" `
-            $zip
-          Write-Host "Релиз создан: $tag ($zip)"
+            $assets
+          Write-Host "Релиз создан: $tag ($($assets -join ', '))"
