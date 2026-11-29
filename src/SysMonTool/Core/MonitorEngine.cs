@@ -18,6 +18,7 @@ public class MonitorEngine
 
     private readonly RulesStore _rules;
     private readonly AppSettings _settings;
+    private readonly SettingsStore _settingsStore;
     private readonly HistoryStore _history;
     private readonly object _lock = new();
 
@@ -36,10 +37,11 @@ public class MonitorEngine
     private readonly HashSet<Guid> _notifiedIds = new();
     private int _pollsSincePush;
 
-    public MonitorEngine(RulesStore rules, AppSettings settings, HistoryStore history)
+    public MonitorEngine(RulesStore rules, SettingsStore settings, HistoryStore history)
     {
         _rules = rules;
-        _settings = settings;
+        _settings = settings.Settings;
+        _settingsStore = settings;
         _history = history;
         _eventLog = new EventLogCollector(rules, settings);
         _services = new ServiceCollector(rules, settings);
@@ -346,7 +348,8 @@ public class MonitorEngine
 
     public void SaveSettings()
     {
-        // Настройки сохраняются снаружи (SettingsStore) — здесь просто перезапускаем цикл
+        // Настройки сохраняются в appsettings.json и перезапускается цикл опроса
+        _settingsStore.Save(AppContext.BaseDirectory);
         RestartTimer();
     }
 

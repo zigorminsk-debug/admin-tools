@@ -20,7 +20,7 @@ public partial class App : Application
             var centerDir = AppContext.BaseDirectory;
             var centerRules = RulesStore.Load(centerDir);
             var centerSettingsStore = SettingsStore.Load(centerDir);
-            _engine = new MonitorEngine(centerRules, centerSettingsStore.Settings, new HistoryStore(centerDir));
+            _engine = new MonitorEngine(centerRules, centerSettingsStore, new HistoryStore(centerDir));
 
             _server = new LocalServer(_engine, Path.Combine(centerDir, "web"), centerSettingsStore, center: true);
             _server.Start();
@@ -34,7 +34,7 @@ public partial class App : Application
         var baseDir = AppContext.BaseDirectory;
         var rules = RulesStore.Load(baseDir);
         var settingsStore = SettingsStore.Load(baseDir);
-        _engine = new MonitorEngine(rules, settingsStore.Settings, new HistoryStore(baseDir));
+        _engine = new MonitorEngine(rules, settingsStore, new HistoryStore(baseDir));
         _engine.Start();
 
         _server = new LocalServer(_engine, Path.Combine(baseDir, "web"), settingsStore);

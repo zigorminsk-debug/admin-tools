@@ -3,16 +3,462 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Системный монитор — панель администратора"
         Width="1280" Height="820"
-        WindowStartupLocation="CenterScreen">
-    <Grid x:Name="Root">
-        <TextBlock x:Name="FallbackMessage"
-                   TextWrapping="Wrap"
-                   TextAlignment="Center"
-                   VerticalAlignment="Center"
-                   Foreground="#e6e9f0"
-                   Background="#12151b"
-                   FontSize="14"
-                   Padding="30"
-                   Visibility="Collapsed" />
+        WindowStartupLocation="CenterScreen"
+        Background="#0f1218"
+        FontFamily="Segoe UI"
+        FontSize="13">
+    <Window.Resources>
+        <!-- Панель навигации -->
+        <Style x:Key="NavBtn" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#aab2c5"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="Margin" Value="6,2"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="TextAlignment" Value="Left"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bg" Background="{TemplateBinding Background}"
+                                CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="#1d2430"/>
+                                <Setter Property="Foreground" Value="#e6e9f0"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="#263043"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Активная кнопка навигации -->
+        <Style x:Key="NavBtnActive" TargetType="Button" BasedOn="{StaticResource NavBtn}">
+            <Setter Property="Background" Value="#1d2430"/>
+            <Setter Property="Foreground" Value="#e6e9f0"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+
+        <!-- Стиль записи с severity-полоской -->
+        <Style x:Key="IssueRow" TargetType="Border">
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="Margin" Value="0,6"/>
+        </Style>
+
+        <!-- Badge -->
+        <Style x:Key="Badge" TargetType="Border">
+            <Setter Property="CornerRadius" Value="9"/>
+            <Setter Property="Padding" Value="8,3"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- Карта-квадрат -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="#171c26"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="16"/>
+        </Style>
+
+        <!-- DataGrid тёмная тема -->
+        <Style x:Key="DarkGrid" TargetType="DataGrid">
+            <Setter Property="Background" Value="#141922"/>
+            <Setter Property="Foreground" Value="#e6e9f0"/>
+            <Setter Property="BorderBrush" Value="#2c3446"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="GridLinesVisibility" Value="None"/>
+            <Setter Property="HeadersVisibility" Value="Column"/>
+            <Setter Property="AutoGenerateColumns" Value="True"/>
+            <Setter Property="CanUserAddRows" Value="False"/>
+            <Setter Property="CanUserDeleteRows" Value="False"/>
+            <Setter Property="IsReadOnly" Value="True"/>
+            <Setter Property="RowHeight" Value="30"/>
+            <Setter Property="ColumnHeaderHeight" Value="32"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="#2c3446"/>
+            <Setter Property="VerticalGridLinesBrush" Value="#2c3446"/>
+        </Style>
+
+        <!-- Кнопка -->
+        <Style x:Key="Btn" TargetType="Button">
+            <Setter Property="Background" Value="#263043"/>
+            <Setter Property="Foreground" Value="#e6e9f0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#33405a"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Тост -->
+        <Style x:Key="Toast" TargetType="Border">
+            <Setter Property="Background" Value="#1d2430"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="14,10"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect BlurRadius="18" ShadowDepth="3" Opacity="0.5"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="210"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Левая панель навигации -->
+        <Border Grid.Column="0" Background="#151a22"
+                BorderBrush="#232b38" BorderThickness="0,0,1,0">
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Системный монитор" FontSize="16" FontWeight="Bold"
+                           Foreground="#e6e9f0" Margin="14,18,14,22"/>
+                <Button x:Name="NavOverview"    Style="{StaticResource NavBtn}" Content="📊 Обзор"/>
+                <Button x:Name="NavIssues"      Style="{StaticResource NavBtn}" Content="⚠️ Проблемы"/>
+                <Button x:Name="NavServices"    Style="{StaticResource NavBtn}" Content="🔧 Сервисы"/>
+                <Button x:Name="NavDisks"       Style="{StaticResource NavBtn}" Content="💾 Диски"/>
+                <Button x:Name="NavProcesses"   Style="{StaticResource NavBtn}" Content="🧩 Процессы"/>
+                <Button x:Name="NavStartup"     Style="{StaticResource NavBtn}" Content="🚀 Запуск"/>
+                <Button x:Name="NavHistory"     Style="{StaticResource NavBtn}" Content="🕘 История"/>
+                <Button x:Name="NavSettings"    Style="{StaticResource NavBtn}" Content="⚙️ Настройки"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Содержание -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Заголовок -->
+            <Grid Grid.Row="0" Margin="20,14,20,12">
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="PageTitle" Text="Обзор" FontSize="19" FontWeight="Bold"
+                               Foreground="#e6e9f0"/>
+                    <TextBlock x:Name="StatusText" Text="Загрузка…" FontSize="12"
+                               Foreground="#8a93a8" Margin="0,4,0,0"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock x:Name="VersionText" Text="" FontSize="11"
+                               Foreground="#6a7488" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                    <Button x:Name="RefreshBtn" Style="{StaticResource Btn}" Content="Обновить"
+                            Click="RefreshBtn_Click" Padding="14,7"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Контент разделов -->
+            <ScrollViewer Grid.Row="1" Margin="20,0,20,16" VerticalAlignment="Stretch">
+                <StackPanel>
+
+                    <!-- ============ ОБЗОР ============ -->
+                    <Border x:Name="ViewOverview" Visibility="Visible">
+                        <StackPanel>
+                            <!-- Карты показателей -->
+                            <UniformGrid Columns="4" Rows="2" Margin="0,0,0,12">
+                                <Border Style="{StaticResource Card}" Margin="0,0,8,8">
+                                    <StackPanel>
+                                        <TextBlock Text="Загрузка CPU" Foreground="#8a93a8" FontSize="12"/>
+                                        <TextBlock x:Name="CpuText" Text="—" FontSize="26" FontWeight="Bold"
+                                                   Foreground="#e6e9f0" Margin="0,4,0,6"/>
+                                        <ProgressBar x:Name="CpuBar" Height="8" Minimum="0" Maximum="100"
+                                                     Background="#2c3446" Foreground="#4c8dff"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Margin="0,0,8,8">
+                                    <StackPanel>
+                                        <TextBlock Text="Память" Foreground="#8a93a8" FontSize="12"/>
+                                        <TextBlock x:Name="MemText" Text="—" FontSize="26" FontWeight="Bold"
+                                                   Foreground="#e6e9f0" Margin="0,4,0,6"/>
+                                        <ProgressBar x:Name="MemBar" Height="8" Minimum="0" Maximum="100"
+                                                     Background="#2c3446" Foreground="#8a5cff"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Margin="0,0,8,8">
+                                    <StackPanel>
+                                        <TextBlock Text="Время работы" Foreground="#8a93a8" FontSize="12"/>
+                                        <TextBlock x:Name="UptimeText" Text="—" FontSize="20" FontWeight="Bold"
+                                                   Foreground="#e6e9f0" Margin="0,4,0,6"/>
+                                        <TextBlock x:Name="VerText" Text="" Foreground="#6a7488" FontSize="11"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Margin="0,0,8,8">
+                                    <StackPanel>
+                                        <TextBlock Text="Проблемы" Foreground="#8a93a8" FontSize="12"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock x:Name="OpenIssuesText" Text="—" FontSize="26" FontWeight="Bold"
+                                                       Foreground="#e6e9f0" Margin="0,4,0,0"/>
+                                            <Border x:Name="CritBadge" Style="{StaticResource Badge}"
+                                                    Background="#4a1d1d" Visibility="Collapsed" Margin="8,6,0,0">
+                                                <TextBlock x:Name="CritBadgeText" Text="" Foreground="#ff6b6b" FontSize="11"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock x:Name="IssuesHint" Text="" Foreground="#6a7488" FontSize="11"
+                                                   Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
+
+                            <!-- Сети -->
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Сеть" Foreground="#8a93a8" FontSize="12" Margin="0,0,0,8"/>
+                                    <ItemsControl x:Name="NetworkList"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Диски -->
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Диски" Foreground="#8a93a8" FontSize="12" Margin="0,0,0,8"/>
+                                    <ItemsControl x:Name="OverviewDisks"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Последние проблемы -->
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock Text="Последние проблемы" Foreground="#8a93a8" FontSize="12" Margin="0,0,0,8"/>
+                                    <ItemsControl x:Name="OverviewIssues"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ============ ПРОБЛЕМЫ ============ -->
+                    <Border x:Name="ViewIssues" Visibility="Collapsed">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                <TextBlock x:Name="IssuesSummary" Text="" Foreground="#8a93a8" FontSize="12"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <ItemsControl x:Name="IssuesList"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ============ СЕРВИСЫ ============ -->
+                    <Border x:Name="ViewServices" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Text="Управляйте системными службами. Запускайте остановленные службы с подтверждением."
+                                       Foreground="#8a93a8" FontSize="12" Margin="0,0,0,10"/>
+                            <DataGrid x:Name="ServicesGrid" Style="{StaticResource DarkGrid}" AutoGenerateColumns="False">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Служба" Binding="{Binding Name}"/>
+                                    <DataGridTextColumn Header="Полное имя" Binding="{Binding DisplayName}"/>
+                                    <DataGridTextColumn Header="Статус" Binding="{Binding Status}"/>
+                                    <DataGridTextColumn Header="Тип запуска" Binding="{Binding StartType}"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ============ ДИСКИ ============ -->
+                    <Border x:Name="ViewDisks" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Text="Состояние дисков. Прогноз посвобода при критически низком запасе."
+                                       Foreground="#8a93a8" FontSize="12" Margin="0,0,0,10"/>
+                            <DataGrid x:Name="DisksGrid" Style="{StaticResource DarkGrid}" AutoGenerateColumns="False">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Диск" Binding="{Binding Drive}"/>
+                                    <DataGridTextColumn Header="Метка" Binding="{Binding Label}"/>
+                                    <DataGridTextColumn Header="Всего (ГБ)" Binding="{Binding TotalGB}"/>
+                                    <DataGridTextColumn Header="Свободно (ГБ)" Binding="{Binding FreeGB}"/>
+                                    <DataGridTextColumn Header="Свободно (%)" Binding="{Binding FreePercent, StringFormat={}{0:F1}}"/>
+                                    <DataGridTextColumn Header="Прогноз сбоя" Binding="{Binding PredictFailure}"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ============ ПРОЦЕССЫ ============ -->
+                    <Border x:Name="ViewProcesses" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Text="Топ процессов по использованию памяти."
+                                       Foreground="#8a93a8" FontSize="12" Margin="0,0,0,10"/>
+                            <DataGrid x:Name="ProcessesGrid" Style="{StaticResource DarkGrid}" AutoGenerateColumns="False">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Процесс" Binding="{Binding Name}"/>
+                                    <DataGridTextColumn Header="PID" Binding="{Binding Id}"/>
+                                    <DataGridTextColumn Header="Память (МБ)" Binding="{Binding MemoryMb}"/>
+                                    <DataGridTextColumn Header="CPU (сек)" Binding="{Binding CpuSeconds}"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ============ ЗАПУСК ============ -->
+                    <Border x:Name="ViewStartup" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Text="Программы, запускаемые вместе с Windows."
+                                       Foreground="#8a93a8" FontSize="12" Margin="0,0,0,10"/>
+                            <DataGrid x:Name="StartupGrid" Style="{StaticResource DarkGrid}" AutoGenerateColumns="False">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Программа" Binding="{Binding Name}"/>
+                                    <DataGridTextColumn Header="Команда" Binding="{Binding Command}"/>
+                                    <DataGridTextColumn Header="Расположение" Binding="{Binding Location}"/>
+                                    <DataGridTextColumn Header="Пользователь" Binding="{Binding User}"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ============ ИСТОРИЯ ============ -->
+                    <Border x:Name="ViewHistory" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Text="Журнал истории: проблемы, действия, пробы показателей."
+                                       Foreground="#8a93a8" FontSize="12" Margin="0,0,0,10"/>
+                            <DataGrid x:Name="HistoryGrid" Style="{StaticResource DarkGrid}" AutoGenerateColumns="False">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Время" Binding="{Binding Timestamp, StringFormat={}{0:HH:mm:ss}}"/>
+                                    <DataGridTextColumn Header="Тип" Binding="{Binding Kind}"/>
+                                    <DataGridTextColumn Header="Заголовок" Binding="{Binding Title}"/>
+                                    <DataGridTextColumn Header="Источник" Binding="{Binding Source}"/>
+                                    <DataGridTextColumn Header="Детали" Binding="{Binding Detail}"/>
+                                    <DataGridTextColumn Header="Вывод" Binding="{Binding Output}"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ============ НАСТРОЙКИ ============ -->
+                    <Border x:Name="ViewSettings" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Text="Пороги и зоны мониторинга. Изменения применяются после «Сохранить»."
+                                       Foreground="#8a93a8" FontSize="12" Margin="0,0,0,10"/>
+
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Мониторинг" FontSize="14" FontWeight="Bold"
+                                               Foreground="#e6e9f0" Margin="0,0,0,10"/>
+                                    <CheckBox x:Name="ChMonitorEvents"   Content="События системы" Margin="0,4" IsChecked="True"/>
+                                    <CheckBox x:Name="ChMonitorServices" Content="Службы" Margin="0,4" IsChecked="True"/>
+                                    <CheckBox x:Name="ChMonitorDisks"    Content="Диски" Margin="0,4" IsChecked="True"/>
+                                    <CheckBox x:Name="ChMonitorPerf"     Content="Производительность" Margin="0,4" IsChecked="True"/>
+                                    <CheckBox x:Name="ChMonitorNetwork"  Content="Сеть" Margin="0,4" IsChecked="True"/>
+                                    <CheckBox x:Name="ChMonitorStartup"  Content="Запуск" Margin="0,4" IsChecked="True"/>
+                                    <CheckBox x:Name="ChMonitorProcesses" Content="Процессы" Margin="0,4" IsChecked="True"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Пороги и опрос" FontSize="14" FontWeight="Bold"
+                                               Foreground="#e6e9f0" Margin="0,0,0,10"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,4">
+                                        <TextBlock Text="Интервал опроса (сек):" VerticalAlignment="Center" Foreground="#aab2c5"/>
+                                        <TextBox x:Name="PollIntervalBox" Width="90" Margin="10,0,0,0"
+                                                 Background="#0f1218" Foreground="#e6e9f0" BorderBrush="#2c3446"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,4">
+                                        <TextBlock Text="Порог CPU (%):" VerticalAlignment="Center" Foreground="#aab2c5"/>
+                                        <TextBox x:Name="CpuThresholdBox" Width="90" Margin="10,0,0,0"
+                                                 Background="#0f1218" Foreground="#e6e9f0" BorderBrush="#2c3446"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,4">
+                                        <TextBlock Text="Порог памяти (%):" VerticalAlignment="Center" Foreground="#aab2c5"/>
+                                        <TextBox x:Name="MemThresholdBox" Width="90" Margin="10,0,0,0"
+                                                 Background="#0f1218" Foreground="#e6e9f0" BorderBrush="#2c3446"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,4">
+                                        <TextBlock Text="Мин. свободного диска (ГБ):" VerticalAlignment="Center" Foreground="#aab2c5"/>
+                                        <TextBox x:Name="DiskGbBox" Width="90" Margin="10,0,0,0"
+                                                 Background="#0f1218" Foreground="#e6e9f0" BorderBrush="#2c3446"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,4">
+                                        <TextBlock Text="Порог шторма (событий):" VerticalAlignment="Center" Foreground="#aab2c5"/>
+                                        <TextBox x:Name="StormBox" Width="90" Margin="10,0,0,0"
+                                                 Background="#0f1218" Foreground="#e6e9f0" BorderBrush="#2c3446"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Оповещения и автозапуск" FontSize="14" FontWeight="Bold"
+                                               Foreground="#e6e9f0" Margin="0,0,0,10"/>
+                                    <CheckBox x:Name="ChToasts" Content="Тосты-уведомления" Margin="0,4" IsChecked="True"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,6">
+                                        <TextBlock Text="Webhook URL:" VerticalAlignment="Center" Foreground="#aab2c5"/>
+                                        <TextBox x:Name="WebhookUrlBox" Width="340" Margin="10,0,0,0"
+                                                 Background="#0f1218" Foreground="#e6e9f0" BorderBrush="#2c3446"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,4">
+                                        <TextBlock Text="Webhook chat id:" VerticalAlignment="Center" Foreground="#aab2c5"/>
+                                        <TextBox x:Name="WebhookChatBox" Width="340" Margin="10,0,0,0"
+                                                 Background="#0f1218" Foreground="#e6e9f0" BorderBrush="#2c3446"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,4">
+                                        <TextBlock Text="Центр агрегации (URL):" VerticalAlignment="Center" Foreground="#aab2c5"/>
+                                        <TextBox x:Name="CentralUrlBox" Width="340" Margin="10,0,0,0"
+                                                 Background="#0f1218" Foreground="#e6e9f0" BorderBrush="#2c3446"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="ChAutostart" Content="Запускать вместе с Windows" Margin="0,6"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Игнорируемый шум (правила игнорирования)" FontSize="14"
+                                               FontWeight="Bold" Foreground="#e6e9f0" Margin="0,0,0,10"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,4">
+                                        <ComboBox x:Name="IgnoreKindBox" Width="130"
+                                                  Background="#0f1218" Foreground="#e6e9f0" BorderBrush="#2c3446">
+                                            <ComboBoxItem Content="Событие"/>
+                                            <ComboBoxItem Content="Источник"/>
+                                            <ComboBoxItem Content="Служба"/>
+                                            <ComboBoxItem Content="Ключевое"/>
+                                        </ComboBox>
+                                        <TextBox x:Name="IgnoreValueBox" Width="240" Margin="10,0,0,0"
+                                                 Background="#0f1218" Foreground="#e6e9f0" BorderBrush="#2c3446"/>
+                                        <Button x:Name="IgnoreAddBtn" Style="{StaticResource Btn}" Content="Добавить"
+                                                Click="IgnoreAddBtn_Click" Margin="10,0,0,0"/>
+                                    </StackPanel>
+                                    <ItemsControl x:Name="IgnoreList"/>
+                                </StackPanel>
+                            </Border>
+
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="SaveSettingsBtn" Style="{StaticResource Btn}" Content="Сохранить настройки"
+                                        Click="SaveSettingsBtn_Click" Padding="20,8"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- Тосты -->
+        <StackPanel Grid.Column="1" x:Name="ToastCanvas" VerticalAlignment="Bottom"
+                    HorizontalAlignment="Right" Margin="0,0,20,0" IsHitTestVisible="False"/>
     </Grid>
 </Window>
