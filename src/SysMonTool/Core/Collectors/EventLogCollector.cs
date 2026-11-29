@@ -11,45 +11,54 @@ public class EventLogCollector
 
     private readonly RulesStore _rules;
     private readonly Dictionary<string, long> _lastRecordId = new();
+    private readonly Dictionary<string, bool> _initialized = new();
 
     public EventLogCollector(RulesStore rules) => _rules = rules;
 
     public IEnumerable<Issue> Collect()
     {
         var issues = new List<Issue>();
-        var query = "*[System[(Type='Error' or Type='Warning' or Type='Critical')]]";
 
         foreach (var logName in new[] { "System", "Application" })
         {
             try
             {
                 var last = _lastRecordId.TryGetValue(logName, out var l) ? l : 0;
-                var matches = new List<EventLogEntry>();
+                var initialized = _initialized.TryGetValue(logName, out var init) && init;
 
-                using var eventLogQuery = new EventLogQuery(logName, PathType.LogName, query)
+                // EventLog.Entries перебирает события от новых к старым
+                var matches = new List<EventLogEntry>();
+                long maxRecordId = last;
+                var log = new EventLog(logName);
+                try
                 {
-                    TolerateQueryErrors = true
-                };
-                foreach (EventLogEntry entry in eventLogQuery)
-                {
-                    if (entry.RecordId > last)
+                    foreach (EventLogEntry entry in log.Entries)
+                    {
+                        if (entry.RecordId <= last)
+                            break; // остались только уже обработанные события
+
+                        maxRecordId = Math.Max(maxRecordId, entry.RecordId);
+                        if (entry.EntryType != EventLogEntryType.Error &&
+                            entry.EntryType != EventLogEntryType.Warning &&
+                            entry.EntryType != EventLogEntryType.Critical)
+                            continue;
                         matches.Add(entry);
+                    }
+                }
+                finally
+                {
+                    (log as IDisposable)?.Dispose();
                 }
 
-                // Перебираем newest-first; на первом проходе обрабатываем только последние события
-                var ordered = matches.OrderByDescending(e => e.RecordId).ToList();
-                if (ordered.Count == 0)
+                if (maxRecordId == last)
                     continue;
 
-                long minRecordId = last;
-                if (last == 0 && ordered.Count > FirstRunBatch)
-                    minRecordId = ordered[^1].RecordId;
+                // Первый проход — обрабатываем только последние события, чтобы не наводнить интерфейс
+                if (!initialized && matches.Count > FirstRunBatch)
+                    matches = matches.Take(FirstRunBatch).ToList();
 
-                foreach (var entry in ordered)
+                foreach (var entry in matches)
                 {
-                    if (entry.RecordId < minRecordId)
-                        break;
-
                     var type = entry.EntryType.ToString();
                     var rule = _rules.Match(type, entry.EventID, entry.Source ?? "", entry.Message ?? "")
                                  ?? _rules.DefaultRule(type);
@@ -71,7 +80,8 @@ public class EventLogCollector
                     });
                 }
 
-                _lastRecordId[logName] = ordered[0].RecordId;
+                _lastRecordId[logName] = maxRecordId;
+                _initialized[logName] = true;
             }
             catch
             {

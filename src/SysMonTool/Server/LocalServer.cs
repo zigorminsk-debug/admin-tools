@@ -18,6 +18,7 @@ public class LocalServer
     private readonly string _webDir;
     private TcpListener? _listener;
     private CancellationTokenSource? _cts;
+    private volatile bool _running;
     private int _port;
 
     public LocalServer(MonitorEngine engine, string webDir)
@@ -34,6 +35,7 @@ public class LocalServer
         _listener.Start();
         _port = ((IPEndPoint)_listener.LocalEndpoint).Port;
         _cts = new CancellationTokenSource();
+        _running = true;
 
         var thread = new Thread(AcceptLoop) { IsBackground = true };
         thread.Start();
@@ -41,21 +43,23 @@ public class LocalServer
 
     public void Stop()
     {
+        _running = false;
         try { _cts?.Cancel(); } catch { }
         try { _listener?.Stop(); } catch { }
     }
 
     private void AcceptLoop()
     {
-        while (_cts != null && !_cts.IsCancellationRequested && _listener != null && _listener.IsListening)
+        while (_running)
         {
             try
             {
-                var client = _listener.AcceptTcpClient();
+                var client = _listener!.AcceptTcpClient();
                 _ = Task.Run(() => HandleClient(client), _cts?.Token ?? CancellationToken.None);
             }
             catch
             {
+                // Listener остановлен или ошибка приёма — завершаем цикл
                 break;
             }
         }

@@ -25,7 +25,7 @@ public class ServiceCollector
                 if (service.StartType != ServiceStartMode.Automatic)
                     continue;
 
-                var name = service.DisplayName ?? service.ServiceName;
+                var name = service.DisplayName ?? service.ServiceName ?? "";
                 issues.Add(new Issue
                 {
                     RuleId = rule.Id,
