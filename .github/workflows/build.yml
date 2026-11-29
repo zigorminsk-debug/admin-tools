@@ -68,10 +68,15 @@ jobs:
         shell: pwsh
         run: |
           if (Get-Command iscc -ErrorAction SilentlyContinue) {
-            iscc installer\SysMonTool.iss
+            $out = & iscc installer\SysMonTool.iss 2>&1
+            if ($LASTEXITCODE -ne 0) {
+              Write-Host "::error::Инсталлятор Inno Setup не собран: $out"
+              Write-Host $out
+              exit 1
+            }
             Write-Host "Инсталлятор собран"
           } else {
-            Write-Host "iscc не найден — инсталлятор пропущен (zip-анаромка недоступна для этого запуска)"
+            Write-Host "iscc не найден — инсталлятор пропущен"
           }
 
       - name: Сохранить артефакт сборки
