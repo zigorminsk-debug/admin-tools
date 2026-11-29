@@ -45,10 +45,24 @@ public partial class MainWindow : Window
         {
             Log("старт инициализации WebView2, URL=" + _server.Url);
 
-            // Самопроверка: локальный сервер должен отвечать, иначе навигация не загрузит страницу
+            // Самопроверка: локальный сервер должен отвечать, иначе навигация не загрузит страницу.
+            // Важно: проверяем напрямую, без системы прокси — иначе запрос к 127.0.0.1
+            // может идти через прокси-сервер (системный/корпоративный) и не добираться,
+            // хотя сервер слушает нормально.
             try
             {
-                using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+                try
+                {
+                    Log("системный прокси: " +
+                        (System.Net.WebRequest.DefaultWebProxy?.GetProxy(new Uri(_server.Url)).Host ?? "не настроен"));
+                }
+                catch (Exception px)
+                {
+                    Log("прокси-диагностика: " + px.Message);
+                }
+
+                using var handler = new System.Net.Http.HttpClientHandler { UseProxy = false };
+                using var http = new System.Net.Http.HttpClient(handler) { Timeout = TimeSpan.FromSeconds(5) };
                 var resp = await http.GetAsync(_server.Url);
                 Log("самопроверка сервера: HTTP " + (int)resp.StatusCode);
             }
@@ -61,7 +75,11 @@ public partial class MainWindow : Window
                 return;
             }
 
-            await _webView.EnsureCoreWebView2Async();
+            // Запуск WebView2 вне системы прокси: Chromium иначе переправляет запрос
+            // к 127.0.0.1 через прокси, который не может достучаться до локального сервера.
+            var env = await CoreWebView2Environment.CreateAsync(
+                null, "--proxy-server=direct:// --proxy-bypass-list=*");
+            await _webView.EnsureCoreWebView2Async(env);
             if (_webView.CoreWebView2 == null)
                 throw new InvalidOperationException("CoreWebView2 не инициализирован");
             Log("WebView2 инициализирован, версия окружения: " +
