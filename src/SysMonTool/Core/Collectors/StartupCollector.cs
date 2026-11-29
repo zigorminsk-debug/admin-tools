@@ -96,5 +96,5 @@ public class StartupItem
     public string Name { get; set; } = "";
     public string Command { get; set; } = "";
     public string Location { get; set; } = "";
-    public string User { get; set; } = ""
+    public string User { get; set; } = "";
 }

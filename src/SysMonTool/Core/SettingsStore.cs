@@ -6,7 +6,7 @@ namespace SysMonTool.Core;
 /// <summary>Загрузка и сохранение настроек в appsettings.json.</summary>
 public class SettingsStore
 {
-    public AppSettings Settings { get; } = new();
+    public AppSettings Settings { get; set; } = new();
 
     public static SettingsStore Load(string baseDir)
     {

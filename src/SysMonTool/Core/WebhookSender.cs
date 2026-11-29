@@ -27,20 +27,24 @@ public static class WebhookSender
                            (issue.EventId?.ToString() != null ? $" · событие {issue.EventId}" : "") +
                            "\n" + Truncate(issue.Message, 300);
 
-                var payload = new
-                {
-                    text,
-                    title = issue.Title,
-                    severity,
-                    source = issue.Source,
-                    message = Truncate(issue.Message, 500),
-                    eventId = issue.EventId
-                };
+                object payload;
 
                 // Telegram Simple Bot API: {"chat_id": ..., "text": ...}
                 if (settings.WebhookChatId.Length > 0)
                 {
                     payload = new { chat_id = settings.WebhookChatId, text };
+                }
+                else
+                {
+                    payload = new
+                    {
+                        text,
+                        title = issue.Title,
+                        severity,
+                        source = issue.Source,
+                        message = Truncate(issue.Message, 500),
+                        eventId = issue.EventId
+                    };
                 }
 
                 var json = JsonSerializer.Serialize(payload);
