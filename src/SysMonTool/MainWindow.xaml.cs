@@ -38,8 +38,6 @@ public partial class MainWindow : Window
         NavHistory.Click += (_, _) => SelectSection("history", ViewHistory, "История", NavHistory);
         NavSettings.Click += (_, _) => SelectSection("settings", ViewSettings, "Настройки", NavSettings);
 
-        RefreshBtn.Click += (_, _) => RefreshCurrent();
-
         VersionText.Text = "SysMonTool v" + _engine.GetSnapshot().Stats.BuildNumber;
         SelectSection("overview", ViewOverview, "Обзор", NavOverview);
         RefreshCurrent();
@@ -47,6 +45,8 @@ public partial class MainWindow : Window
     }
 
     // ---------- Навигация ----------
+
+    private void RefreshBtn_Click(object sender, RoutedEventArgs e) => RefreshCurrent();
 
     private string _section = "overview";
 
@@ -172,7 +172,7 @@ public partial class MainWindow : Window
         sp.Children.Add(new Border
         {
             Width = 10, Height = 10, CornerRadius = new CornerRadius(5),
-            Background = new SolidColorBrush(n.Ok ? Color.FromRgb(61, 200, 110) : Color.FromRgb(255, 92, 92)),
+            Background = new SolidColorBrush(n.Ok ? Rgb(61, 200, 110) : Rgb(255, 92, 92)),
             VerticalAlignment = VerticalAlignment.Center
         });
         sp.Children.Add(new TextBlock
@@ -201,21 +201,23 @@ public partial class MainWindow : Window
             Text = $"{d.Drive}: {d.Label} — {d.FreeGB} ГБ свобод. ({d.FreePercent:F0}%)" +
                    (d.PredictFailure ? " · ⚠️ прогноз сбоя" : ""),
             Foreground = new SolidColorBrush(d.PredictFailure
-                ? Color.FromRgb(255, 143, 120)
-                : Color.FromRgb(230, 233, 240)),
+                ? Rgb(255, 143, 120)
+                : Rgb(230, 233, 240)),
             VerticalAlignment = VerticalAlignment.Center
         };
         return b;
     }
 
+    private static Color Rgb(int r, int g, int b) => Color.FromRgb((byte)r, (byte)g, (byte)b);
+
     private static readonly SolidColorBrush BrushDark =
-        new(Color.FromRgb(23, 28, 38));
+        new(Rgb(23, 28, 38));
     private static readonly SolidColorBrush BrushText =
-        new(Color.FromRgb(230, 233, 240));
+        new(Rgb(230, 233, 240));
     private static readonly SolidColorBrush BrushMuted =
-        new(Color.FromRgb(138, 147, 168));
+        new(Rgb(138, 147, 168));
     private static readonly SolidColorBrush BrushDim =
-        new(Color.FromRgb(170, 178, 197));
+        new(Rgb(170, 178, 197));
 
     // ---------- Проблемы ----------
 
@@ -233,10 +235,10 @@ public partial class MainWindow : Window
 
     private static (Brush Color, string Text) SeverityStyle(Severity sev) => sev switch
     {
-        Severity.Critical => (new SolidColorBrush(Color.FromRgb(255, 92, 92)), "Критично"),
-        Severity.Error => (new SolidColorBrush(Color.FromRgb(255, 143, 92)), "Ошибка"),
-        Severity.Warning => (new SolidColorBrush(Color.FromRgb(255, 209, 102)), "Предупреждение"),
-        _ => (new SolidColorBrush(Color.FromRgb(92, 200, 255)), "Информация")
+        Severity.Critical => (new SolidColorBrush(Rgb(255, 92, 92)), "Критично"),
+        Severity.Error => (new SolidColorBrush(Rgb(255, 143, 92)), "Ошибка"),
+        Severity.Warning => (new SolidColorBrush(Rgb(255, 209, 102)), "Предупреждение"),
+        _ => (new SolidColorBrush(Rgb(92, 200, 255)), "Информация")
     };
 
     private static string StatusLabel(IssueStatus st) => st switch
@@ -254,7 +256,7 @@ public partial class MainWindow : Window
         {
             Style = (Style)FindResource("IssueRow"),
             Background = BrushDark,
-            BorderBrush = new SolidColorBrush(Color.FromRgb(44, 52, 70)),
+            BorderBrush = new SolidColorBrush(Rgb(44, 52, 70)),
             BorderThickness = new Thickness(0, 0, 0, 0)
         };
 
@@ -293,7 +295,7 @@ public partial class MainWindow : Window
         header.Children.Add(new Border
         {
             Style = (Style)FindResource("Badge"),
-            Background = new SolidColorBrush(Color.FromRgb(44, 52, 70)),
+            Background = new SolidColorBrush(Rgb(44, 52, 70)),
             Margin = new Thickness(8, 0, 0, 0),
             Child = new TextBlock
             {
@@ -319,7 +321,7 @@ public partial class MainWindow : Window
             info.Children.Add(new TextBlock
             {
                 Text = issue.Message,
-                Foreground = new SolidColorBrush(Color.FromRgb(200, 205, 218)),
+                Foreground = new SolidColorBrush(Rgb(200, 205, 218)),
                 FontSize = 12, TextWrapping = TextWrapping.Wrap
             });
         bodyGrid.Children.Add(info);
@@ -394,7 +396,7 @@ public partial class MainWindow : Window
             details.Children.Add(new TextBlock
             {
                 Text = "Причина: " + issue.Cause,
-                Foreground = new SolidColorBrush(Color.FromRgb(200, 205, 218)),
+                Foreground = new SolidColorBrush(Rgb(200, 205, 218)),
                 FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 4)
             });
         if (issue.FixSteps.Count > 0)
@@ -409,7 +411,7 @@ public partial class MainWindow : Window
                 details.Children.Add(new TextBlock
                 {
                     Text = $"{k + 1}. {issue.FixSteps[k]}",
-                    Foreground = new SolidColorBrush(Color.FromRgb(200, 205, 218)),
+                    Foreground = new SolidColorBrush(Rgb(200, 205, 218)),
                     FontSize = 12, TextWrapping = TextWrapping.Wrap
                 });
             }
@@ -534,7 +536,7 @@ public partial class MainWindow : Window
             sp.Children.Add(new TextBlock
             {
                 Text = $"[{kindText}] {label}",
-                Foreground = new SolidColorBrush(Color.FromRgb(200, 205, 218)),
+                Foreground = new SolidColorBrush(Rgb(200, 205, 218)),
                 VerticalAlignment = VerticalAlignment.Center,
                 FontSize = 12
             });
@@ -616,11 +618,11 @@ public partial class MainWindow : Window
         var b = new Border
         {
             Style = (Style)FindResource("Toast"),
-            Padding = new Thickness(14, 10),
+            Padding = new Thickness(14, 10, 14, 10),
             MaxWidth = 420,
-            Background = new SolidColorBrush(Color.FromRgb(isError ? 45 : 29, isError ? 30 : 36, isError ? 36 : 48)),
-            BorderBrush = new SolidColorBrush(Color.FromRgb(isError ? 150 : 80, isError ? 60 : 100, isError ? 60 : 120)),
-            BorderThickness = new Thickness(1),
+            Background = new SolidColorBrush(Rgb(isError ? 45 : 29, isError ? 30 : 36, isError ? 36 : 48)),
+            BorderBrush = new SolidColorBrush(Rgb(isError ? 150 : 80, isError ? 60 : 100, isError ? 60 : 120)),
+            BorderThickness = new Thickness(1, 1, 1, 1),
             HorizontalAlignment = HorizontalAlignment.Right
         };
         b.Child = new TextBlock
