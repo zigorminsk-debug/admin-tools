@@ -442,12 +442,20 @@ public partial class MainWindow : Window
             MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (res != MessageBoxResult.Yes) return;
 
-        btn.IsEnabled = false;
-        var result = await Task.Run(() => _engine.Fix(issue.Id));
-        btn.IsEnabled = true;
-        ShowToast(result.Ok
-            ? $"✔ Исправлено: {issue.Title}\n{result.Output}"
-            : $"⚠ {issue.Title}: {result.Output}", isError: !result.Ok);
+        try
+        {
+            btn.IsEnabled = false;
+            var result = await Task.Run(() => _engine.Fix(issue.Id));
+            btn.IsEnabled = true;
+            ShowToast(result.Ok
+                ? $"✔ Исправлено: {issue.Title}\n{result.Output}"
+                : $"⚠ {issue.Title}: {result.Output}", isError: !result.Ok);
+        }
+        catch (Exception ex)
+        {
+            Core.CrashLog.Write("Ошибка автоисправления: " + issue.Title, ex);
+            ShowToast($"⚠ Не удалось исправить {issue.Title}: {ex.Message}", isError: true);
+        }
         RefreshCurrent();
     }
 
