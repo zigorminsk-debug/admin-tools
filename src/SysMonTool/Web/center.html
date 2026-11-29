@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Системный монитор — центр агрегации</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>🛠 Центр агрегации</h1>
+    <div class="sub">Сбор снимков с агентов SysMonTool (запуск: SysMonTool.exe --center)</div>
+  </div>
+  <div class="header-right">
+    <span id="updated" class="updated">—</span>
+  </div>
+</header>
+
+<main class="center-wrap">
+  <section class="panel">
+    <div class="panel-head"><h2>Агенты</h2></div>
+    <div id="agents" class="agents"></div>
+    <div id="agentsEmpty" class="empty" style="display:none;">Ещё нет агентов — настройте в настройках монитора URL этого центра</div>
+  </section>
+</main>
+
+<script src="/center.js"></script>
+</body>
+</html>

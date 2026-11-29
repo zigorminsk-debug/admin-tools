@@ -6,12 +6,14 @@ namespace SysMonTool.Core;
 /// <summary>Проверяет диски: свободное место и SMART-прогноз отказа.</summary>
 public class DiskCollector
 {
-    private const double FreePercentThreshold = 10.0;
-    private const double FreeGbThreshold = 5.0;
-
     private readonly RulesStore _rules;
+    private readonly AppSettings _settings;
 
-    public DiskCollector(RulesStore rules) => _rules = rules;
+    public DiskCollector(RulesStore rules, AppSettings settings)
+    {
+        _rules = rules;
+        _settings = settings;
+    }
 
     public List<DiskInfo> GetDiskInfos()
     {
@@ -50,7 +52,7 @@ public class DiskCollector
         foreach (var disk in disks)
         {
             if (lowSpaceRule != null &&
-                (disk.FreeGB < FreeGbThreshold || disk.FreePercent < FreePercentThreshold))
+                (disk.FreeGB < _settings.DiskFreeGbThreshold || disk.FreePercent < _settings.DiskFreePctThreshold))
             {
                 issues.Add(new Issue
                 {
@@ -97,6 +99,7 @@ public class DiskCollector
                     if (disk != null)
                         disk.PredictFailure = true;
 
+                    var details = ReadSmartDetails(device);
                     issues.Add(new Issue
                     {
                         RuleId = rule.Id,
@@ -104,7 +107,8 @@ public class DiskCollector
                         Severity = Severity.Critical,
                         Category = rule.Category,
                         Source = device,
-                        Message = "SMART-датчик сообщает о вероятном отказе диска.",
+                        Message = "SMART-датчик сообщает о вероятном отказе диска." +
+                                  (details.Length > 0 ? "\n" + details : ""),
                         Timestamp = DateTime.Now,
                         Cause = rule.Cause,
                         FixSteps = rule.FixSteps,
@@ -122,6 +126,47 @@ public class DiskCollector
             // WMI/SMART недоступно — пропускаем
         }
         return issues;
+    }
+
+    /// <summary>Детальные SMART-атрибуты диска (best-effort, зависят от поставщика накопителя).</summary>
+    private static string ReadSmartDetails(string device)
+    {
+        try
+        {
+            using var searcher = new ManagementObjectSearcher(
+                "SELECT * FROM MSStorageDriver_FailurePredictData");
+            foreach (ManagementObject obj in searcher.Get())
+            {
+                try
+                {
+                    var instance = obj["InstanceName"]?.ToString() ?? "";
+                    if (!instance.Contains(device.Split('#')[0], StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    var parts = new List<string>();
+                    foreach (ManagementPropertyData prop in obj.Properties)
+                    {
+                        if (prop.Value == null || prop.IsNull)
+                            continue;
+                        // Raw-значения — самые информативные для диагностики
+                        if (prop.Name.StartsWith("Raw", StringComparison.OrdinalIgnoreCase) ||
+                            prop.Name.Contains("Count", StringComparison.OrdinalIgnoreCase))
+                        {
+                            parts.Add($"{prop.Name}={prop.Value}");
+                        }
+                    }
+                    return parts.Count > 0 ? string.Join(", ", parts.Take(12)) : "";
+                }
+                finally
+                {
+                    obj.Dispose();
+                }
+            }
+        }
+        catch
+        {
+        }
+        return "";
     }
 
     private static bool IsTruthy(object value) => value switch

@@ -6,8 +6,21 @@ namespace SysMonTool.Core;
 public class ServiceCollector
 {
     private readonly RulesStore _rules;
+    private readonly AppSettings _settings;
 
-    public ServiceCollector(RulesStore rules) => _rules = rules;
+    public ServiceCollector(RulesStore rules, AppSettings settings)
+    {
+        _rules = rules;
+        _settings = settings;
+    }
+
+    private bool IsIgnored(string serviceName)
+    {
+        return _settings.IgnoreRules.Any(r =>
+            r.Kind?.Equals("service", StringComparison.OrdinalIgnoreCase) == true &&
+            !string.IsNullOrEmpty(r.Source) &&
+            serviceName.Equals(r.Source, StringComparison.OrdinalIgnoreCase));
+    }
 
     public IEnumerable<Issue> Collect()
     {
@@ -26,6 +39,8 @@ public class ServiceCollector
                     continue;
 
                 var name = service.DisplayName ?? service.ServiceName ?? "";
+                if (IsIgnored(service.ServiceName ?? ""))
+                    continue;
                 issues.Add(new Issue
                 {
                     RuleId = rule.Id,

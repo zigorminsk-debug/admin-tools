@@ -10,10 +10,43 @@ public class EventLogCollector
     private const int MaxMessageLength = 500;
 
     private readonly RulesStore _rules;
+    private readonly AppSettings _settings;
     private readonly Dictionary<string, long> _lastRecordId = new();
     private readonly Dictionary<string, bool> _initialized = new();
 
-    public EventLogCollector(RulesStore rules) => _rules = rules;
+    public EventLogCollector(RulesStore rules, AppSettings settings)
+    {
+        _rules = rules;
+        _settings = settings;
+    }
+
+    private bool IsIgnored(EventLogEntry entry)
+    {
+        foreach (var rule in _settings.IgnoreRules)
+        {
+            switch (rule.Kind?.ToLowerInvariant())
+            {
+                case "source":
+                    if (!string.IsNullOrEmpty(rule.Source) &&
+                        (entry.Source ?? "").Equals(rule.Source, StringComparison.OrdinalIgnoreCase))
+                        return true;
+                    break;
+                case "event":
+                    if (!string.IsNullOrEmpty(rule.EventId) &&
+                        entry.EventID.ToString() == rule.EventId &&
+                        !string.IsNullOrEmpty(rule.Source) &&
+                        (entry.Source ?? "").Equals(rule.Source, StringComparison.OrdinalIgnoreCase))
+                        return true;
+                    break;
+                case "keyword":
+                    if (!string.IsNullOrEmpty(rule.Keyword) &&
+                        (entry.Message ?? "").Contains(rule.Keyword, StringComparison.OrdinalIgnoreCase))
+                        return true;
+                    break;
+            }
+        }
+        return false;
+    }
 
     public IEnumerable<Issue> Collect()
     {
@@ -41,6 +74,8 @@ public class EventLogCollector
                         if (entry.EntryType != EventLogEntryType.Error &&
                             entry.EntryType != EventLogEntryType.Warning &&
                             entry.EntryType != EventLogEntryType.FailureAudit)
+                            continue;
+                        if (IsIgnored(entry))
                             continue;
                         matches.Add(entry);
                     }

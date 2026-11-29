@@ -64,6 +64,16 @@ jobs:
           Compress-Archive -Path 'publish/SysMonTool/*' -DestinationPath $zip -Force
           Write-Output "zip=$zip" >> $env:GITHUB_OUTPUT
 
+      - name: Собрать инсталлятор Inno Setup (если доступен)
+        shell: pwsh
+        run: |
+          if (Get-Command iscc -ErrorAction SilentlyContinue) {
+            iscc installer\SysMonTool.iss
+            Write-Host "Инсталлятор собран"
+          } else {
+            Write-Host "iscc не найден — инсталлятор пропущен (zip-анаромка недоступна для этого запуска)"
+          }
+
       - name: Сохранить артефакт сборки
         uses: actions/upload-artifact@v4
         with:
