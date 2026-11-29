@@ -22,8 +22,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "..\publish\SysMonTool\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\{#AppName}"; Filename: "{app}\SysMonTool.exe"
-Name: "{commondesktop}\{#AppName}"; Filename: "{app}\SysMonTool.exe"; Tasks: desktopicon
+Name: "{group}\SysMonTool"; Filename: "{app}\SysMonTool.exe"
+Name: "{commondesktop}\SysMonTool"; Filename: "{app}\SysMonTool.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\SysMonTool.exe"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, "&", "&&")}}"; Flags: nowait postinstall skipifsilent
