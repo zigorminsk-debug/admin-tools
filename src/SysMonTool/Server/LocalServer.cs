@@ -294,7 +294,7 @@ public class LocalServer
         sb.Append("<h2>Сводка</h2><table><tr><th>Показатель</th><th>Значение</th></tr>")
           .Append($"<tr><td>CPU</td><td>{snap.Stats.CpuPercent}%</td></tr>")
           .Append($"<tr><td>Память</td><td>{snap.Stats.MemoryUsedPercent}%</td></tr>")
-          .Append($"<tr><td>Время работы</td><td>{Math.Floor(snap.Stats.UptimeSeconds / 3600)} ч</td></tr>")
+          .Append($"<tr><td>Время работы</td><td>{snap.Stats.UptimeSeconds / 3600} ч</td></tr>")
           .Append($"<tr><td>Диски</td><td>{string.Join(", ", snap.Stats.Disks.Select(d => $"{d.Drive}: {d.FreeGB} ГБ свобод."))}</td></tr>")
           .Append("</table>");
 

@@ -17,13 +17,12 @@ public partial class App : Application
         // Центр агрегации: SysMonTool.exe --center
         if (e.Args.Contains("--center"))
         {
-            var baseDir = AppContext.BaseDirectory;
-            var rules = RulesStore.Load(baseDir);
-            var settings = SettingsStore.Load(baseDir).Settings;
-            _engine = new MonitorEngine(rules, settings, new HistoryStore(baseDir));
+            var centerDir = AppContext.BaseDirectory;
+            var centerRules = RulesStore.Load(centerDir);
+            var centerSettingsStore = SettingsStore.Load(centerDir);
+            _engine = new MonitorEngine(centerRules, centerSettingsStore.Settings, new HistoryStore(centerDir));
 
-            _server = new LocalServer(_engine, Path.Combine(baseDir, "web"),
-                SettingsStore.Load(baseDir), center: true);
+            _server = new LocalServer(_engine, Path.Combine(centerDir, "web"), centerSettingsStore, center: true);
             _server.Start();
 
             MainWindow = new MainWindow(_engine, _server);

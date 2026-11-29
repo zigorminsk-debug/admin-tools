@@ -11,39 +11,36 @@ public class ProcessCollector
 
     public List<ProcessInfo> GetTopProcesses(int top = 15)
     {
+        var result = new List<ProcessInfo>();
         try
         {
-            return Process.GetProcesses()
-                .Select(p =>
+            foreach (var p in Process.GetProcesses())
+            {
+                ProcessInfo? info = null;
+                try
                 {
-                    try
+                    info = new ProcessInfo
                     {
-                        return new ProcessInfo
-                        {
-                            Name = p.ProcessName,
-                            MemoryMb = p.WorkingSet64 / 1024 / 1024,
-                            CpuSeconds = (long)p.TotalProcessorTime.TotalSeconds,
-                            Id = p.Id
-                        };
-                    }
-                    catch
-                    {
-                        return null;
-                    }
-                    finally
-                    {
-                        // p не диспозабл — оставляем на удаление сборщиком
-                    }
-                })
-                .Where(x => x != null)
-                .OrderByDescending(x => x!.MemoryMb)
-                .Take(top)
-                .ToList();
+                        Name = p.ProcessName,
+                        MemoryMb = p.WorkingSet64 / 1024 / 1024,
+                        CpuSeconds = (long)p.TotalProcessorTime.TotalSeconds,
+                        Id = p.Id
+                    };
+                }
+                catch
+                {
+                    // Процесс завершился между перечислением и чтением — пропускаем
+                }
+                if (info != null)
+                    result.Add(info);
+            }
         }
         catch
         {
             return new List<ProcessInfo>();
         }
+
+        return result.OrderByDescending(x => x.MemoryMb).Take(top).ToList();
     }
 
     public IEnumerable<Issue> Collect()

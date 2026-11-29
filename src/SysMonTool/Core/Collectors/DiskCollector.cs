@@ -144,7 +144,7 @@ public class DiskCollector
                         continue;
 
                     var parts = new List<string>();
-                    foreach (ManagementPropertyData prop in obj.Properties)
+                    foreach (var prop in obj.Properties)
                     {
                         if (prop.Value == null || prop.IsNull)
                             continue;
