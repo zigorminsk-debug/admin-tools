@@ -20,8 +20,7 @@ public partial class MainWindow : Window
         _engine = engine;
         _server = server;
         _webView = new WebView2 { HorizontalAlignment = HorizontalAlignment.Stretch,
-                                  VerticalAlignment = VerticalAlignment.Stretch,
-                                  Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x12, 0x15, 0x1b)) };
+                                  VerticalAlignment = VerticalAlignment.Stretch };
         Root.Children.Add(_webView);
         Loaded += OnLoaded;
     }
@@ -54,8 +53,7 @@ public partial class MainWindow : Window
                 if (!args.IsSuccess)
                 {
                     Log("навигация завершилась ошибкой: " + args.WebErrorStatus);
-                    ShowFallback("Не удалось загрузить интерфейс: " + args.Uri +
-                                 "\nОшибка навигации: " + args.WebErrorStatus +
+                    ShowFallback("Не удалось загрузить интерфейс.\nОшибка навигации: " + args.WebErrorStatus +
                                  "\nОткройте вручную: " + _server.Url);
                 }
                 else
