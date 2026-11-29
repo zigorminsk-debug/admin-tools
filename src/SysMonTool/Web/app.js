@@ -1,13 +1,14 @@
-/* Системный монитор — front-end: опрос /api/state, фильтры, детали и исправления */
+/* Системный монитор — front-end: опрос API, вкладки, панель служб, тосты-оповещения */
 "use strict";
 
-const SEVERITY_ORDER = { Critical: 4, Error: 3, Warning: 2, Info: 1 };
 const SEVERITY_LABEL = {
   Critical: "Критично", Error: "Ошибка", Warning: "Предупреждение", Info: "Информация"
 };
 
 let snapshot = null;
 let selectedId = null;
+let seenIssueIds = new Set();
+let toastSeq = 0;
 
 const $ = (id) => document.getElementById(id);
 
@@ -28,6 +29,48 @@ function fmtTime(dt) {
   return d.toLocaleString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
+/* ---------- Оповещения (тосты, без звука) ---------- */
+
+function showToast(issue) {
+  const el = document.createElement("div");
+  el.className = "toast " + (issue.severity === "Critical" ? "critical" : "error");
+  el.innerHTML = `
+    <div class="toast-title">${esc(issue.title)}</div>
+    <div class="toast-meta">${esc(issue.source)}${issue.eventId ? " · событие " + issue.eventId : ""}</div>
+    <span class="toast-close" title="Закрыть">×</span>`;
+  el.addEventListener("click", () => {
+    el.remove();
+    selectIssue(issue.id);
+  });
+  el.querySelector(".toast-close").addEventListener("click", (e) => {
+    e.stopPropagation();
+    el.remove();
+  });
+  $("toasts").appendChild(el);
+  const seq = toastSeq++;
+  setTimeout(() => { if (el.dataset.seq === String(seq)) el.remove(); }, 9000);
+  el.dataset.seq = String(seq);
+  // Максимум 4 тоста одновременно
+  const all = $("toasts").querySelectorAll(".toast");
+  for (let i = 0; i < all.length - 4; i++) all[i].remove();
+}
+
+function checkNewNotifications(issues) {
+  const fresh = (issues || []).filter((i) => {
+    if (seenIssueIds.has(i.id)) return false;
+    seenIssueIds.add(i.id);
+    return i.severity === "Critical" || i.severity === "Error";
+  });
+  fresh.forEach(showToast);
+
+  const critical = (issues || []).filter((i) => i.severity === "Critical" && i.status !== "Fixed").length;
+  const badge = $("criticalCount");
+  badge.textContent = critical + " критичных";
+  badge.style.display = critical > 0 ? "inline-block" : "none";
+}
+
+/* ---------- Сводка ---------- */
+
 function renderStats(stats) {
   const disks = stats.disks || [];
   const worstDisk = disks.find((d) => d.freePercent < 20) || disks[0];
@@ -39,7 +82,6 @@ function renderStats(stats) {
     {
       label: "Загрузка CPU",
       value: (stats.cpuPercent ?? 0).toFixed(1) + "%",
-      extra: "",
       bar: stats.cpuPercent ?? 0, barColor: "var(--blue)"
     },
     {
@@ -57,12 +99,12 @@ function renderStats(stats) {
     {
       label: "Время работы",
       value: uptime,
-      extra: "", bar: null
+      bar: null
     },
     {
       label: "Версия / сборка",
       value: esc(stats.buildNumber || stats.version || "—"),
-      extra: "", bar: null
+      bar: null
     }
   ];
 
@@ -74,6 +116,8 @@ function renderStats(stats) {
       ${c.bar !== null ? `<div class="bar"><div style="width:${Math.min(100, Math.max(0, c.invert ? 100 - c.bar : c.bar))}%;background:${c.barColor};"></div></div>` : ""}
     </div>`).join("");
 }
+
+/* ---------- Проблемы ---------- */
 
 function renderIssues(issues) {
   const sev = $("filterSeverity").value;
@@ -140,7 +184,7 @@ function renderDetail(issue) {
   const btnFix = $("btnFix");
   if (btnFix) btnFix.addEventListener("click", () => confirmFix(issue));
   const btnAck = $("btnAck");
-  if (btnAck) btnAck.addEventListener("click", () => doAction("/api/ack", issue.id));
+  if (btnAck) btnAck.addEventListener("click", () => doAction("/api/ack", issue.id, null));
 }
 
 function confirmFix(issue) {
@@ -166,16 +210,87 @@ async function doAction(endpoint, id, isFix) {
     const data = await resp.json();
     if (!data.ok && isFix) alert("Исправление не выполнено:\n" + (data.output || data.error || "неизвестная ошибка"));
     refresh();
+    refreshServices();
   } catch (e) {
     alert("Ошибка связи с ядром мониторинга: " + e.message);
   }
 }
+
+async function startService(name) {
+  try {
+    const resp = await fetch("/api/service/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name })
+    });
+    const data = await resp.json();
+    if (data.ok) {
+      showToast({ title: "Служба запущена", source: name, severity: "Info" });
+    } else {
+      alert("Не удалось запустить службу «" + name + "»:\n" + (data.output || data.error || "неизвестная ошибка"));
+    }
+    refreshServices();
+    refresh();
+  } catch (e) {
+    alert("Ошибка связи с ядром мониторинга: " + e.message);
+  }
+}
+
+/* ---------- Службы ---------- */
+
+let services = [];
+
+function renderServices() {
+  const statusFilter = $("serviceStatusFilter").value;
+  const text = $("serviceSearch").value.trim().toLowerCase();
+
+  const filtered = services.filter((s) =>
+    (!statusFilter || s.status === statusFilter) &&
+    (!text || (s.displayName + " " + s.name).toLowerCase().includes(text))
+  );
+
+  $("servicesEmpty").style.display = services.length ? "none" : "block";
+
+  $("services").innerHTML = filtered.map((s) => {
+    const stopped = s.status === "Stopped";
+    const auto = s.startType === "Automatic";
+    const btn = stopped
+      ? `<button class="btn primary btn-sm" data-start="${esc(s.name)}">Запустить</button>`
+      : "";
+    return `
+      <div class="service-row ${stopped ? "stopped" : "running"}">
+        <span class="service-status ${s.status === "Running" ? "ok" : "bad"}">${s.status === "Running" ? "Работает" : "Остановлена"}</span>
+        <span class="service-name" title="${esc(s.name)}">${esc(s.displayName || s.name)}</span>
+        <span class="service-type">${esc(s.startType)}</span>
+        <span class="service-sysname" title="${esc(s.name)}">${esc(s.name)}</span>
+        ${btn}
+      </div>`;
+  }).join("");
+
+  document.querySelectorAll("[data-start]").forEach((btn) => {
+    btn.addEventListener("click", () => startService(btn.dataset.start));
+  });
+}
+
+async function refreshServices() {
+  try {
+    const resp = await fetch("/api/services");
+    if (!resp.ok) return;
+    services = await resp.json();
+    renderServices();
+  } catch {
+    // Ядро недоступно — оставляем предыдущий список
+  }
+}
+
+/* ---------- Основной опрос ---------- */
 
 function refresh() {
   fetch("/api/state")
     .then((r) => r.json())
     .then((data) => {
       snapshot = data;
+      checkNewNotifications(data.issues || []);
       renderStats(data.stats || {});
       renderIssues(data.issues || []);
       if (selectedId) {
@@ -196,9 +311,27 @@ function selectIssue(id) {
   renderDetail(issue || null);
 }
 
+/* ---------- Вкладки ---------- */
+
+document.querySelectorAll(".tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+    tab.classList.add("active");
+    const which = tab.dataset.tab;
+    $("panelIssues").style.display = which === "issues" ? "" : "none";
+    $("panelServices").style.display = which === "services" ? "" : "none";
+    $("detail").style.display = which === "issues" ? "" : "none";
+    if (which === "services") refreshServices();
+  });
+});
+
 $("filterSeverity").addEventListener("change", renderIssues);
 $("filterCategory").addEventListener("change", renderIssues);
 $("filterText").addEventListener("input", renderIssues);
+$("serviceStatusFilter").addEventListener("change", renderServices);
+$("serviceSearch").addEventListener("input", renderServices);
 
 refresh();
+refreshServices();
 setInterval(refresh, 5000);
+setInterval(refreshServices, 15000);

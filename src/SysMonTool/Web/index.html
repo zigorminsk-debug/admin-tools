@@ -13,6 +13,7 @@
     <div class="sub">Панель администратора · локальный мониторинг клиентского ПК</div>
   </div>
   <div class="header-right">
+    <span id="criticalCount" class="critical-badge" style="display:none;">0 критичных</span>
     <span id="updated" class="updated">—</span>
     <span id="version" class="version">—</span>
   </div>
@@ -21,7 +22,12 @@
 <section class="stats" id="stats"></section>
 
 <main>
-  <section class="panel">
+  <nav class="tabs">
+    <button class="tab active" data-tab="issues">📋 Проблемы</button>
+    <button class="tab" data-tab="services">⚙ Службы</button>
+  </nav>
+
+  <section class="panel" id="panelIssues">
     <div class="panel-head">
       <h2>Найденные проблемы</h2>
       <div class="filters">
@@ -47,12 +53,31 @@
     <div id="empty" class="empty" style="display:none;">Система в норме — проблем не найдено</div>
   </section>
 
+  <section class="panel" id="panelServices" style="display:none;">
+    <div class="panel-head">
+      <h2>Службы Windows</h2>
+      <div class="filters">
+        <select id="serviceStatusFilter">
+          <option value="">Любой статус</option>
+          <option value="Stopped">Остановлены</option>
+          <option value="Running">Работают</option>
+        </select>
+        <input id="serviceSearch" type="text" placeholder="Поиск службы…">
+      </div>
+    </div>
+    <div class="services-info">Для остановивших автоматических служб можно запустить автоисправление одной кнопкой.</div>
+    <div id="services" class="services"></div>
+    <div id="servicesEmpty" class="empty" style="display:none;">Службы недоступны (требуются права администратора для перечисления)</div>
+  </section>
+
   <aside class="panel detail" id="detail">
     <div class="detail-placeholder">
       <p>Выберите проблему слева, чтобы увидеть причину и пошаговый путь устранения.</p>
     </div>
   </aside>
 </main>
+
+<div id="toasts" class="toasts"></div>
 
 <div id="modal" class="modal" style="display:none;">
   <div class="modal-box">

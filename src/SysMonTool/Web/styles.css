@@ -195,3 +195,127 @@ select, input[type="text"] {
 @media (max-width: 900px) {
   main { grid-template-columns: 1fr; }
 }
+
+/* Вкладки */
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 24px 12px;
+}
+.tab {
+  background: var(--panel);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 18px;
+  font-size: 14px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.tab.active {
+  background: var(--blue);
+  color: #fff;
+  border-color: var(--blue);
+}
+
+.critical-badge {
+  background: #4d1f1f;
+  color: #ff9a9a;
+  border: 1px solid #7a3535;
+}
+
+/* Панель служб */
+.services-info {
+  padding: 10px 16px;
+  font-size: 12px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+.services {
+  max-height: calc(100vh - 320px);
+  overflow-y: auto;
+}
+.service-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.service-row:hover { background: var(--panel-2); }
+.service-row.stopped { opacity: 0.85; }
+.service-status {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+.service-status.ok { background: #1f3d2c; color: #7ee2a8; }
+.service-status.bad { background: #4d2c1f; color: #ffb28a; }
+.service-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.service-type {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 110px;
+}
+.service-sysname {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: var(--muted);
+  font-family: Consolas, monospace;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.btn-sm { padding: 4px 12px; font-size: 12px; }
+
+/* Тосты-оповещения */
+.toasts {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 90;
+  max-width: 380px;
+}
+.toast {
+  position: relative;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--yellow);
+  border-radius: 8px;
+  padding: 12px 16px;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  animation: toast-in 0.25s ease-out;
+}
+.toast.critical { border-left-color: var(--red); }
+.toast.error { border-left-color: var(--yellow); }
+.toast-title { font-size: 13px; font-weight: 700; }
+.toast-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.toast-close {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  color: var(--muted);
+  font-size: 16px;
+  cursor: pointer;
+  line-height: 1;
+}
+@keyframes toast-in {
+  from { transform: translateY(12px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}

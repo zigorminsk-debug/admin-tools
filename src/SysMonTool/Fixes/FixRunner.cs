@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using System.Text.RegularExpressions;
 using SysMonTool.Core;
 
 namespace SysMonTool.Fixes;
@@ -12,11 +13,26 @@ public static class FixRunner
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
+    private static readonly Regex ServiceNamePattern = new(
+        "(?:service|служба)\\s*[^:]*:?\\s*([A-Za-z0-9_.\\-$]+)",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     public static (bool Ok, string Output) Run(Issue issue)
     {
         var command = issue.FixCommand ?? "";
+
+        // Для событий служб (например, Service Control Manager) имя службы находится в сообщении,
+        // а не в Source — извлекаем его.
+        var serviceName = issue.Source;
+        if (issue.Source.Contains('/') && !string.IsNullOrWhiteSpace(issue.Message))
+        {
+            var match = ServiceNamePattern.Match(issue.Message);
+            if (match.Success)
+                serviceName = match.Groups[1].Value;
+        }
+
         command = command
-            .Replace("{service}", issue.Source)
+            .Replace("{service}", serviceName)
             .Replace("{source}", issue.Source)
             .Replace("{eventId}", issue.EventId?.ToString() ?? "");
 

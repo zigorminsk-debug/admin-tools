@@ -18,6 +18,7 @@ public class MonitorEngine
     private readonly EventLogCollector _eventLog = null!;
     private readonly ServiceCollector _services = null!;
     private readonly DiskCollector _disks = null!;
+    private readonly ServiceManager _serviceManager = new();
     private readonly PerfCollector _perf = new();
 
     private List<Issue> _issues = new();
@@ -30,6 +31,14 @@ public class MonitorEngine
         _eventLog = new EventLogCollector(rules);
         _services = new ServiceCollector(rules);
         _disks = new DiskCollector(rules);
+    }
+
+    public List<ServiceInfo> ListServices() => _serviceManager.ListServices();
+
+    public FixResult StartService(string name)
+    {
+        var (ok, output) = _serviceManager.Start(name);
+        return new FixResult(ok, output);
     }
 
     public void Start()

@@ -133,6 +133,10 @@ public class LocalServer
                 return ServeFile("app.js", "application/javascript; charset=utf-8");
             case "/styles.css":
                 return ServeFile("styles.css", "text/css; charset=utf-8");
+            case "/api/services":
+                return Http(200,
+                    JsonSerializer.Serialize(_engine.ListServices(), RulesStore.JsonOptions),
+                    "application/json");
             default:
                 return Http(404, "Not Found", "text/plain");
         }
@@ -143,13 +147,14 @@ public class LocalServer
         try
         {
             var id = Guid.Empty;
+            var name = "";
             if (!string.IsNullOrWhiteSpace(body))
             {
                 using var doc = JsonDocument.Parse(body);
-                var idText = doc.RootElement.TryGetProperty("id", out var idEl)
-                    ? idEl.GetString()
-                    : null;
-                Guid.TryParse(idText, out id);
+                if (doc.RootElement.TryGetProperty("id", out var idEl))
+                    Guid.TryParse(idEl.GetString(), out id);
+                if (doc.RootElement.TryGetProperty("name", out var nameEl))
+                    name = nameEl.GetString() ?? "";
             }
 
             switch (path)
@@ -159,6 +164,9 @@ public class LocalServer
                 case "/api/fix":
                     var result = _engine.Fix(id);
                     return Http(200, JsonSerializer.Serialize(new { ok = result.Ok, output = result.Output }), "application/json");
+                case "/api/service/start":
+                    var startResult = _engine.StartService(name);
+                    return Http(200, JsonSerializer.Serialize(new { ok = startResult.Ok, output = startResult.Output }), "application/json");
                 default:
                     return Http(404, JsonSerializer.Serialize(new { ok = false, error = "Unknown endpoint" }), "application/json");
             }

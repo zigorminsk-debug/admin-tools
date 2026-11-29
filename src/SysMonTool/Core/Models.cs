@@ -69,6 +69,15 @@ public class Issue
     public string Signature => $"{RuleId}|{EventId}|{Source}";
 }
 
+/// <summary>Сведения о службе системы для панели управления службами.</summary>
+public class ServiceInfo
+{
+    public string Name { get; set; } = "";
+    public string DisplayName { get; set; } = "";
+    public string Status { get; set; } = "";
+    public string StartType { get; set; } = "";
+}
+
 public class DiskInfo
 {
     public string Drive { get; set; } = "";
